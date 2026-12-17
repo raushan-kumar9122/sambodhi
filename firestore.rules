@@ -1,0 +1,927 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =====================================================================
+    // PILLAR 0: GLOBAL DEFAULT-DENY SAFETY NET
+    // =====================================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =====================================================================
+    // GLOBAL PRIMITIVES & RBAC HELPERS
+    // =====================================================================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedSuperAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'roadydigital@gmail.com';
+    }
+
+    function adminUserPath(uid) {
+      return /databases/$(database)/documents/adminUsers/$(uid);
+    }
+
+    function inviteKeyFromEmail(email) {
+      return email.lower().replace('[^a-z0-9]', '_');
+    }
+
+    function invitePathForCurrentUser() {
+      return /databases/$(database)/documents/adminInvites/$(inviteKeyFromEmail(request.auth.token.email));
+    }
+
+    function hasValidActiveInvite(data) {
+      return isVerifiedUser() &&
+        request.auth.token.email is string &&
+        exists(invitePathForCurrentUser()) &&
+        get(invitePathForCurrentUser()).data.active == true &&
+        get(invitePathForCurrentUser()).data.email == request.auth.token.email &&
+        data.email == request.auth.token.email &&
+        data.role == get(invitePathForCurrentUser()).data.role &&
+        data.permissions == get(invitePathForCurrentUser()).data.permissions &&
+        data.active == true;
+    }
+
+    function hasAdminDoc() {
+      return isSignedIn() && exists(adminUserPath(request.auth.uid));
+    }
+
+    function adminDoc() {
+      return get(adminUserPath(request.auth.uid)).data;
+    }
+
+    function isActiveStaff() {
+      return isBootstrappedSuperAdmin() || (hasAdminDoc() && adminDoc().active == true);
+    }
+
+    function isSuperAdmin() {
+      return isBootstrappedSuperAdmin() || (hasAdminDoc() && adminDoc().active == true && adminDoc().role == 'SUPER_ADMIN');
+    }
+
+    function isAdmin() {
+      return isSuperAdmin() || (hasAdminDoc() && adminDoc().active == true && adminDoc().role == 'ADMIN');
+    }
+
+    function hasPermission(permKey) {
+      return isSuperAdmin() || (
+        hasAdminDoc() &&
+        adminDoc().active == true &&
+        adminDoc().permissions is map &&
+        permKey in adminDoc().permissions &&
+        adminDoc().permissions[permKey] == true
+      );
+    }
+
+    function isContentManager(permKey) {
+      return isAdmin() || hasPermission(permKey);
+    }
+
+    function isBookingStaff() {
+      return isAdmin() ||
+        (hasAdminDoc() && adminDoc().active == true && adminDoc().role == 'BOOKING_MANAGER') ||
+        hasPermission('bookings');
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidStringList(val, maxItems) {
+      return val is list && val.size() <= maxItems && (val.size() == 0 || (val[0] is string && val[0].size() <= 500));
+    }
+
+    function isValidSafeUrl(val, maxLen) {
+      return val is string && val.size() <= maxLen && (
+        val == '' ||
+        val.matches('^https://.*') ||
+        val.matches('^/.*')
+      );
+    }
+
+    function isValidRole(role) {
+      return role in ['SUPER_ADMIN', 'ADMIN', 'EDITOR', 'BOOKING_MANAGER'];
+    }
+
+    function isValidPermissionsMap(perms) {
+      return perms is map &&
+        perms.keys().hasOnly([
+          'pages', 'design', 'media', 'content', 'accommodations',
+          'bookings', 'dining', 'experiences', 'gallery', 'testimonials',
+          'offers', 'seo', 'navigation', 'users', 'settings', 'logs'
+        ]);
+    }
+
+    // =====================================================================
+    // VALIDATION BLUEPRINTS (ANTI-UPDATE-GAP HELPERS)
+    // =====================================================================
+    function isValidAdminUser(data, docUid) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'active', 'permissions', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'userId', 'email', 'displayName', 'role', 'active', 'permissions', 'createdAt', 'updatedAt', 'lastLoginAt']) &&
+        data.uid == docUid &&
+        isValidString(data.uid, 1, 128) &&
+        (!('userId' in data) || isValidString(data.userId, 0, 64)) &&
+        isValidString(data.email, 3, 200) &&
+        isValidString(data.displayName, 1, 120) &&
+        isValidRole(data.role) &&
+        data.active is bool &&
+        isValidPermissionsMap(data.permissions) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        (!('lastLoginAt' in data) || data.lastLoginAt is timestamp);
+    }
+
+    function isValidAdminInvite(data) {
+      return data.keys().hasAll(['email', 'displayName', 'role', 'permissions', 'active', 'invitedBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['userId', 'email', 'displayName', 'role', 'permissions', 'active', 'invitedBy', 'createdAt', 'updatedAt']) &&
+        (!('userId' in data) || isValidString(data.userId, 0, 64)) &&
+        isValidString(data.email, 3, 200) &&
+        isValidString(data.displayName, 1, 120) &&
+        isValidRole(data.role) &&
+        isValidPermissionsMap(data.permissions) &&
+        data.active is bool &&
+        isValidString(data.invitedBy, 1, 128) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCmsSetting(data) {
+      return data.keys().hasAll(['settingKey', 'visibility', 'payload', 'updatedAt', 'updatedBy']) &&
+        data.keys().hasOnly(['settingKey', 'visibility', 'payload', 'updatedAt', 'updatedBy']) &&
+        isValidString(data.settingKey, 1, 64) &&
+        data.visibility in ['published', 'draft'] &&
+        data.payload is map &&
+        data.updatedAt is timestamp &&
+        isValidString(data.updatedBy, 1, 128);
+    }
+
+    function isValidCmsPage(data) {
+      return data.keys().hasAll([
+          'title', 'slug', 'status', 'template', 'excerpt', 'heroTitle',
+          'heroSubtitle', 'heroImage', 'sections', 'seo', 'version',
+          'createdAt', 'updatedAt', 'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'slug', 'status', 'template', 'excerpt', 'heroTitle',
+          'heroSubtitle', 'heroImage', 'sections', 'seo', 'version',
+          'createdAt', 'updatedAt', 'updatedBy'
+        ]) &&
+        isValidString(data.title, 1, 160) &&
+        isValidString(data.slug, 1, 160) &&
+        data.status in ['draft', 'pending_review', 'published', 'archived'] &&
+        isValidString(data.template, 1, 64) &&
+        isValidString(data.excerpt, 0, 500) &&
+        isValidString(data.heroTitle, 0, 200) &&
+        isValidString(data.heroSubtitle, 0, 600) &&
+        isValidSafeUrl(data.heroImage, 1000) &&
+        data.sections is list && data.sections.size() <= 40 && (data.sections.size() == 0 || data.sections[0] is map) &&
+        data.seo is map &&
+        data.version is number && data.version >= 1 && data.version <= 100000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        isValidString(data.updatedBy, 1, 128);
+    }
+
+    function isValidCmsPageRevision(data, parentPageId) {
+      return data.keys().hasAll(['pageId', 'version', 'note', 'snapshot', 'createdAt', 'createdBy']) &&
+        data.keys().hasOnly(['pageId', 'version', 'note', 'snapshot', 'createdAt', 'createdBy']) &&
+        data.pageId == parentPageId &&
+        data.version is number && data.version >= 1 && data.version <= 100000 &&
+        isValidString(data.note, 0, 300) &&
+        data.snapshot is map &&
+        data.createdAt is timestamp &&
+        data.createdBy == request.auth.uid;
+    }
+
+    function isValidAccommodation(data) {
+      return data.keys().hasAll([
+          'name', 'slug', 'category', 'tagline', 'description', 'capacityNote',
+          'sizeNote', 'rateNote', 'highlights', 'amenities', 'featuredImage',
+          'galleryImages', 'order', 'featured', 'status', 'createdAt', 'updatedAt', 'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'name', 'slug', 'category', 'tagline', 'description', 'capacityNote',
+          'sizeNote', 'rateNote', 'highlights', 'amenities', 'featuredImage',
+          'galleryImages', 'order', 'featured', 'status', 'createdAt', 'updatedAt', 'updatedBy'
+        ]) &&
+        isValidString(data.name, 1, 120) &&
+        isValidString(data.slug, 1, 120) &&
+        isValidString(data.category, 1, 80) &&
+        isValidString(data.tagline, 0, 240) &&
+        isValidString(data.description, 0, 3000) &&
+        isValidString(data.capacityNote, 0, 160) &&
+        isValidString(data.sizeNote, 0, 160) &&
+        isValidString(data.rateNote, 0, 160) &&
+        isValidStringList(data.highlights, 20) &&
+        isValidStringList(data.amenities, 30) &&
+        isValidSafeUrl(data.featuredImage, 1000) &&
+        isValidStringList(data.galleryImages, 20) &&
+        data.order is number && data.order >= 0 && data.order <= 10000 &&
+        data.featured is bool &&
+        data.status in ['draft', 'published', 'archived'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        isValidString(data.updatedBy, 1, 128);
+    }
+
+    function isValidDiningItem(data) {
+      return data.keys().hasAll([
+          'name', 'slug', 'venueType', 'tagline', 'description', 'hoursNote',
+          'highlights', 'menuHighlights', 'featuredImage', 'order', 'status',
+          'createdAt', 'updatedAt', 'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'name', 'slug', 'venueType', 'tagline', 'description', 'hoursNote',
+          'highlights', 'menuHighlights', 'featuredImage', 'order', 'status',
+          'createdAt', 'updatedAt', 'updatedBy'
+        ]) &&
+        isValidString(data.name, 1, 120) &&
+        isValidString(data.slug, 1, 120) &&
+        isValidString(data.venueType, 1, 80) &&
+        isValidString(data.tagline, 0, 240) &&
+        isValidString(data.description, 0, 3000) &&
+        isValidString(data.hoursNote, 0, 160) &&
+        isValidStringList(data.highlights, 15) &&
+        isValidStringList(data.menuHighlights, 25) &&
+        isValidSafeUrl(data.featuredImage, 1000) &&
+        data.order is number && data.order >= 0 && data.order <= 10000 &&
+        data.status in ['draft', 'published', 'archived'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        isValidString(data.updatedBy, 1, 128);
+    }
+
+    function isValidExperienceItem(data) {
+      return data.keys().hasAll([
+          'name', 'slug', 'category', 'tagline', 'description', 'timingNote',
+          'highlights', 'featuredImage', 'order', 'status', 'createdAt', 'updatedAt', 'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'name', 'slug', 'category', 'tagline', 'description', 'timingNote',
+          'highlights', 'featuredImage', 'order', 'status', 'createdAt', 'updatedAt', 'updatedBy'
+        ]) &&
+        isValidString(data.name, 1, 120) &&
+        isValidString(data.slug, 1, 120) &&
+        isValidString(data.category, 1, 80) &&
+        isValidString(data.tagline, 0, 240) &&
+        isValidString(data.description, 0, 3000) &&
+        isValidString(data.timingNote, 0, 160) &&
+        isValidStringList(data.highlights, 15) &&
+        isValidSafeUrl(data.featuredImage, 1000) &&
+        data.order is number && data.order >= 0 && data.order <= 10000 &&
+        data.status in ['draft', 'published', 'archived'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        isValidString(data.updatedBy, 1, 128);
+    }
+
+    function isValidCelebrationVenue(data) {
+      return data.keys().hasAll([
+          'name', 'slug', 'eventType', 'tagline', 'description', 'settingNote',
+          'highlights', 'featuredImage', 'order', 'status', 'createdAt', 'updatedAt', 'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'name', 'slug', 'eventType', 'tagline', 'description', 'settingNote',
+          'highlights', 'featuredImage', 'order', 'status', 'createdAt', 'updatedAt', 'updatedBy'
+        ]) &&
+        isValidString(data.name, 1, 120) &&
+        isValidString(data.slug, 1, 120) &&
+        isValidString(data.eventType, 1, 80) &&
+        isValidString(data.tagline, 0, 240) &&
+        isValidString(data.description, 0, 3000) &&
+        isValidString(data.settingNote, 0, 160) &&
+        isValidStringList(data.highlights, 15) &&
+        isValidSafeUrl(data.featuredImage, 1000) &&
+        data.order is number && data.order >= 0 && data.order <= 10000 &&
+        data.status in ['draft', 'published', 'archived'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        isValidString(data.updatedBy, 1, 128);
+    }
+
+    function isValidGalleryItem(data) {
+      return data.keys().hasAll([
+          'title', 'mediaType', 'category', 'url', 'thumbnailUrl', 'altText',
+          'caption', 'order', 'featured', 'status', 'createdAt', 'updatedAt', 'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'mediaType', 'category', 'url', 'thumbnailUrl', 'altText',
+          'caption', 'order', 'featured', 'status', 'createdAt', 'updatedAt', 'updatedBy'
+        ]) &&
+        isValidString(data.title, 1, 140) &&
+        data.mediaType in ['image', 'video'] &&
+        isValidString(data.category, 1, 80) &&
+        isValidSafeUrl(data.url, 1000) &&
+        isValidSafeUrl(data.thumbnailUrl, 1000) &&
+        isValidString(data.altText, 0, 240) &&
+        isValidString(data.caption, 0, 500) &&
+        data.order is number && data.order >= 0 && data.order <= 10000 &&
+        data.featured is bool &&
+        data.status in ['draft', 'published'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        isValidString(data.updatedBy, 1, 128);
+    }
+
+    function isValidTestimonial(data) {
+      return data.keys().hasAll([
+          'guestName', 'guestOrigin', 'stayContext', 'quote', 'rating',
+          'status', 'featured', 'order', 'createdAt', 'updatedAt', 'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'guestName', 'guestOrigin', 'stayContext', 'quote', 'rating',
+          'status', 'featured', 'order', 'createdAt', 'updatedAt', 'updatedBy'
+        ]) &&
+        isValidString(data.guestName, 1, 120) &&
+        isValidString(data.guestOrigin, 0, 120) &&
+        isValidString(data.stayContext, 0, 160) &&
+        isValidString(data.quote, 10, 1200) &&
+        data.rating is number && data.rating >= 1 && data.rating <= 5 &&
+        data.status in ['pending', 'approved', 'rejected'] &&
+        data.featured is bool &&
+        data.order is number && data.order >= 0 && data.order <= 10000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        isValidString(data.updatedBy, 1, 128);
+    }
+
+    function isValidOffer(data) {
+      return data.keys().hasAll([
+          'title', 'slug', 'badge', 'summary', 'inclusions', 'validFrom',
+          'validUntil', 'featuredImage', 'ctaLabel', 'ctaHref', 'order',
+          'status', 'createdAt', 'updatedAt', 'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'slug', 'badge', 'summary', 'inclusions', 'validFrom',
+          'validUntil', 'featuredImage', 'ctaLabel', 'ctaHref', 'order',
+          'status', 'createdAt', 'updatedAt', 'updatedBy'
+        ]) &&
+        isValidString(data.title, 1, 140) &&
+        isValidString(data.slug, 1, 140) &&
+        isValidString(data.badge, 0, 60) &&
+        isValidString(data.summary, 0, 1500) &&
+        isValidStringList(data.inclusions, 20) &&
+        isValidString(data.validFrom, 0, 20) &&
+        isValidString(data.validUntil, 0, 20) &&
+        isValidSafeUrl(data.featuredImage, 1000) &&
+        isValidString(data.ctaLabel, 0, 80) &&
+        isValidSafeUrl(data.ctaHref, 300) &&
+        data.order is number && data.order >= 0 && data.order <= 10000 &&
+        data.status in ['draft', 'published', 'archived'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        isValidString(data.updatedBy, 1, 128);
+    }
+
+    function isValidMediaAsset(data) {
+      return data.keys().hasAll([
+          'name', 'folder', 'category', 'mimeType', 'sizeBytes', 'url',
+          'storagePath', 'altText', 'caption', 'visibility',
+          'createdAt', 'updatedAt', 'uploadedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'name', 'folder', 'category', 'mimeType', 'sizeBytes', 'url',
+          'storagePath', 'altText', 'caption', 'visibility',
+          'createdAt', 'updatedAt', 'uploadedBy'
+        ]) &&
+        isValidString(data.name, 1, 160) &&
+        isValidString(data.folder, 1, 80) &&
+        isValidString(data.category, 1, 80) &&
+        isValidString(data.mimeType, 1, 80) &&
+        data.sizeBytes is number && data.sizeBytes >= 0 && data.sizeBytes <= 52428800 &&
+        isValidSafeUrl(data.url, 1000) &&
+        isValidString(data.storagePath, 0, 400) &&
+        isValidString(data.altText, 0, 240) &&
+        isValidString(data.caption, 0, 500) &&
+        data.visibility in ['public', 'private'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        isValidString(data.uploadedBy, 1, 128);
+    }
+
+    function isValidBookingEnquiry(data) {
+      return data.keys().hasAll([
+          'guestName', 'email', 'phone', 'enquiryType', 'roomPreference',
+          'checkIn', 'checkOut', 'adults', 'children', 'message',
+          'status', 'internalNotes', 'source', 'createdAt', 'updatedAt', 'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'guestName', 'email', 'phone', 'enquiryType', 'roomPreference',
+          'checkIn', 'checkOut', 'adults', 'children', 'message',
+          'status', 'internalNotes', 'source', 'createdAt', 'updatedAt', 'updatedBy'
+        ]) &&
+        isValidString(data.guestName, 2, 120) &&
+        isValidString(data.email, 5, 200) &&
+        isValidString(data.phone, 7, 32) &&
+        data.enquiryType in ['stay', 'wedding', 'corporate', 'dining', 'general'] &&
+        isValidString(data.roomPreference, 0, 120) &&
+        isValidString(data.checkIn, 0, 20) &&
+        isValidString(data.checkOut, 0, 20) &&
+        data.adults is number && data.adults >= 0 && data.adults <= 500 &&
+        data.children is number && data.children >= 0 && data.children <= 500 &&
+        isValidString(data.message, 0, 2000) &&
+        data.status in ['new', 'contacted', 'confirmed', 'cancelled', 'archived'] &&
+        isValidString(data.internalNotes, 0, 2000) &&
+        isValidString(data.source, 1, 80) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        isValidString(data.updatedBy, 1, 128);
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll([
+          'actorUid', 'actorEmail', 'actorRole', 'action', 'module', 'targetId', 'summary', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'actorUid', 'actorEmail', 'actorRole', 'action', 'module', 'targetId', 'summary', 'createdAt'
+        ]) &&
+        data.actorUid == request.auth.uid &&
+        isValidString(data.actorEmail, 3, 200) &&
+        isValidString(data.actorRole, 1, 40) &&
+        isValidString(data.action, 1, 80) &&
+        isValidString(data.module, 1, 80) &&
+        isValidString(data.targetId, 0, 160) &&
+        isValidString(data.summary, 1, 500) &&
+        data.createdAt == request.time;
+    }
+
+    // =====================================================================
+    // 1. ADMIN USERS & INVITES (PII & RBAC)
+    // =====================================================================
+    match /adminUsers/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isSuperAdmin() || isAdmin());
+      allow list: if isSignedIn() && (isSuperAdmin() || isAdmin());
+
+      allow create: if isSignedIn() &&
+        isValidId(uid) &&
+        isValidAdminUser(incoming(), uid) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && (
+          isSuperAdmin() ||
+          (isBootstrappedSuperAdmin() && request.auth.uid == uid && incoming().role == 'SUPER_ADMIN' && incoming().active == true) ||
+          (request.auth.uid == uid && hasValidActiveInvite(incoming()))
+        );
+
+      allow update: if isSignedIn() &&
+        isValidId(uid) &&
+        isValidAdminUser(incoming(), uid) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (isSuperAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['userId', 'displayName', 'email', 'role', 'active', 'permissions', 'updatedAt', 'lastLoginAt'])) ||
+          (request.auth.uid == uid && incoming().diff(existing()).affectedKeys().hasOnly(['lastLoginAt', 'updatedAt']))
+        );
+
+      allow delete: if isSignedIn() && isValidId(uid) && isSuperAdmin() && request.auth.uid != uid;
+    }
+
+    match /adminInvites/{inviteId} {
+      allow get: if isSignedIn() && isValidId(inviteId) && (
+        isSuperAdmin() ||
+        (isVerifiedUser() && resource != null && resource.data.email == request.auth.token.email)
+      );
+      allow list: if isSignedIn() && isSuperAdmin();
+
+      allow create: if isSignedIn() &&
+        isValidId(inviteId) &&
+        isValidAdminInvite(incoming()) &&
+        incoming().invitedBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isSuperAdmin();
+
+      allow update: if isSignedIn() &&
+        isValidId(inviteId) &&
+        isValidAdminInvite(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().invitedBy == existing().invitedBy &&
+        incoming().updatedAt == request.time &&
+        isSuperAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['userId', 'displayName', 'role', 'permissions', 'active', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(inviteId) && isSuperAdmin();
+    }
+
+    // =====================================================================
+    // 2. CMS SETTINGS (THEME, NAVIGATION, FOOTER, SEO, GLOBAL)
+    // =====================================================================
+    match /cmsSettings/{settingId} {
+      allow get: if isValidId(settingId) && (
+        (resource != null && resource.data.visibility == 'published') ||
+        isActiveStaff()
+      );
+      allow list: if (resource.data.visibility == 'published') || isActiveStaff();
+
+      allow create: if isSignedIn() &&
+        isValidId(settingId) &&
+        isValidCmsSetting(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().updatedBy == request.auth.uid &&
+        (isAdmin() || hasPermission('design') || hasPermission('navigation') || hasPermission('seo') || hasPermission('settings'));
+
+      allow update: if isSignedIn() &&
+        isValidId(settingId) &&
+        isValidCmsSetting(incoming()) &&
+        incoming().settingKey == existing().settingKey &&
+        incoming().updatedAt == request.time &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['visibility', 'payload', 'updatedAt', 'updatedBy']) &&
+        (isAdmin() || hasPermission('design') || hasPermission('navigation') || hasPermission('seo') || hasPermission('settings'));
+
+      allow delete: if isSignedIn() && isValidId(settingId) && isSuperAdmin();
+    }
+
+    // =====================================================================
+    // 3. CMS PAGES & IMMUTABLE REVISIONS (MASTER GATE)
+    // =====================================================================
+    match /cmsPages/{pageId} {
+      allow get: if isValidId(pageId) && (
+        (resource != null && resource.data.status == 'published') ||
+        isActiveStaff()
+      );
+      allow list: if (resource.data.status == 'published') || isActiveStaff();
+
+      allow create: if isSignedIn() &&
+        isValidId(pageId) &&
+        isValidCmsPage(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        incoming().updatedBy == request.auth.uid &&
+        isContentManager('pages');
+
+      allow update: if isSignedIn() &&
+        isValidId(pageId) &&
+        isValidCmsPage(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'slug', 'status', 'template', 'excerpt', 'heroTitle',
+          'heroSubtitle', 'heroImage', 'sections', 'seo', 'version', 'updatedAt', 'updatedBy'
+        ]) &&
+        isContentManager('pages');
+
+      allow delete: if isSignedIn() && isValidId(pageId) && isAdmin();
+
+      match /revisions/{revisionId} {
+        allow get: if isSignedIn() && isValidId(pageId) && isValidId(revisionId) &&
+          exists(/databases/$(database)/documents/cmsPages/$(pageId)) &&
+          isContentManager('pages');
+
+        allow list: if isSignedIn() && isValidId(pageId) &&
+          exists(/databases/$(database)/documents/cmsPages/$(pageId)) &&
+          isContentManager('pages');
+
+        allow create: if isSignedIn() &&
+          isValidId(pageId) &&
+          isValidId(revisionId) &&
+          isValidCmsPageRevision(incoming(), pageId) &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/cmsPages/$(pageId)) &&
+          isContentManager('pages');
+
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(pageId) && isValidId(revisionId) && isSuperAdmin();
+      }
+    }
+
+    // =====================================================================
+    // 4. ACCOMMODATIONS
+    // =====================================================================
+    match /accommodations/{itemId} {
+      allow get: if isValidId(itemId) && (
+        (resource != null && resource.data.status == 'published') ||
+        isActiveStaff()
+      );
+      allow list: if (resource.data.status == 'published') || isActiveStaff();
+
+      allow create: if isSignedIn() &&
+        isValidId(itemId) &&
+        isValidAccommodation(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        incoming().updatedBy == request.auth.uid &&
+        isContentManager('accommodations');
+
+      allow update: if isSignedIn() &&
+        isValidId(itemId) &&
+        isValidAccommodation(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'slug', 'category', 'tagline', 'description', 'capacityNote',
+          'sizeNote', 'rateNote', 'highlights', 'amenities', 'featuredImage',
+          'galleryImages', 'order', 'featured', 'status', 'updatedAt', 'updatedBy'
+        ]) &&
+        isContentManager('accommodations');
+
+      allow delete: if isSignedIn() && isValidId(itemId) && isAdmin();
+    }
+
+    // =====================================================================
+    // 5. DINING ITEMS
+    // =====================================================================
+    match /diningItems/{itemId} {
+      allow get: if isValidId(itemId) && (
+        (resource != null && resource.data.status == 'published') ||
+        isActiveStaff()
+      );
+      allow list: if (resource.data.status == 'published') || isActiveStaff();
+
+      allow create: if isSignedIn() &&
+        isValidId(itemId) &&
+        isValidDiningItem(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        incoming().updatedBy == request.auth.uid &&
+        isContentManager('dining');
+
+      allow update: if isSignedIn() &&
+        isValidId(itemId) &&
+        isValidDiningItem(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'slug', 'venueType', 'tagline', 'description', 'hoursNote',
+          'highlights', 'menuHighlights', 'featuredImage', 'order', 'status',
+          'updatedAt', 'updatedBy'
+        ]) &&
+        isContentManager('dining');
+
+      allow delete: if isSignedIn() && isValidId(itemId) && isAdmin();
+    }
+
+    // =====================================================================
+    // 6. EXPERIENCES
+    // =====================================================================
+    match /experiences/{itemId} {
+      allow get: if isValidId(itemId) && (
+        (resource != null && resource.data.status == 'published') ||
+        isActiveStaff()
+      );
+      allow list: if (resource.data.status == 'published') || isActiveStaff();
+
+      allow create: if isSignedIn() &&
+        isValidId(itemId) &&
+        isValidExperienceItem(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        incoming().updatedBy == request.auth.uid &&
+        isContentManager('experiences');
+
+      allow update: if isSignedIn() &&
+        isValidId(itemId) &&
+        isValidExperienceItem(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'slug', 'category', 'tagline', 'description', 'timingNote',
+          'highlights', 'featuredImage', 'order', 'status', 'updatedAt', 'updatedBy'
+        ]) &&
+        isContentManager('experiences');
+
+      allow delete: if isSignedIn() && isValidId(itemId) && isAdmin();
+    }
+
+    // =====================================================================
+    // 7. CELEBRATION VENUES
+    // =====================================================================
+    match /celebrationVenues/{itemId} {
+      allow get: if isValidId(itemId) && (
+        (resource != null && resource.data.status == 'published') ||
+        isActiveStaff()
+      );
+      allow list: if (resource.data.status == 'published') || isActiveStaff();
+
+      allow create: if isSignedIn() &&
+        isValidId(itemId) &&
+        isValidCelebrationVenue(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        incoming().updatedBy == request.auth.uid &&
+        isContentManager('content');
+
+      allow update: if isSignedIn() &&
+        isValidId(itemId) &&
+        isValidCelebrationVenue(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'slug', 'eventType', 'tagline', 'description', 'settingNote',
+          'highlights', 'featuredImage', 'order', 'status', 'updatedAt', 'updatedBy'
+        ]) &&
+        isContentManager('content');
+
+      allow delete: if isSignedIn() && isValidId(itemId) && isAdmin();
+    }
+
+    // =====================================================================
+    // 8. GALLERY ITEMS (PHOTOS & VIDEOS)
+    // =====================================================================
+    match /galleryItems/{itemId} {
+      allow get: if isValidId(itemId) && (
+        (resource != null && resource.data.status == 'published') ||
+        isActiveStaff()
+      );
+      allow list: if (resource.data.status == 'published') || isActiveStaff();
+
+      allow create: if isSignedIn() &&
+        isValidId(itemId) &&
+        isValidGalleryItem(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        incoming().updatedBy == request.auth.uid &&
+        isContentManager('gallery');
+
+      allow update: if isSignedIn() &&
+        isValidId(itemId) &&
+        isValidGalleryItem(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'mediaType', 'category', 'url', 'thumbnailUrl', 'altText',
+          'caption', 'order', 'featured', 'status', 'updatedAt', 'updatedBy'
+        ]) &&
+        isContentManager('gallery');
+
+      allow delete: if isSignedIn() && isValidId(itemId) && isContentManager('gallery');
+    }
+
+    // =====================================================================
+    // 9. TESTIMONIALS
+    // =====================================================================
+    match /testimonials/{itemId} {
+      allow get: if isValidId(itemId) && (
+        (resource != null && resource.data.status == 'approved') ||
+        isActiveStaff()
+      );
+      allow list: if (resource.data.status == 'approved') || isActiveStaff();
+
+      allow create: if isSignedIn() &&
+        isValidId(itemId) &&
+        isValidTestimonial(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        incoming().updatedBy == request.auth.uid &&
+        isContentManager('testimonials');
+
+      allow update: if isSignedIn() &&
+        isValidId(itemId) &&
+        isValidTestimonial(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'guestName', 'guestOrigin', 'stayContext', 'quote', 'rating',
+          'status', 'featured', 'order', 'updatedAt', 'updatedBy'
+        ]) &&
+        isContentManager('testimonials');
+
+      allow delete: if isSignedIn() && isValidId(itemId) && isContentManager('testimonials');
+    }
+
+    // =====================================================================
+    // 10. OFFERS & PACKAGES
+    // =====================================================================
+    match /offers/{itemId} {
+      allow get: if isValidId(itemId) && (
+        (resource != null && resource.data.status == 'published') ||
+        isActiveStaff()
+      );
+      allow list: if (resource.data.status == 'published') || isActiveStaff();
+
+      allow create: if isSignedIn() &&
+        isValidId(itemId) &&
+        isValidOffer(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        incoming().updatedBy == request.auth.uid &&
+        isContentManager('offers');
+
+      allow update: if isSignedIn() &&
+        isValidId(itemId) &&
+        isValidOffer(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'slug', 'badge', 'summary', 'inclusions', 'validFrom',
+          'validUntil', 'featuredImage', 'ctaLabel', 'ctaHref', 'order',
+          'status', 'updatedAt', 'updatedBy'
+        ]) &&
+        isContentManager('offers');
+
+      allow delete: if isSignedIn() && isValidId(itemId) && isContentManager('offers');
+    }
+
+    // =====================================================================
+    // 11. MEDIA ASSETS LIBRARY
+    // =====================================================================
+    match /mediaAssets/{assetId} {
+      allow get: if isValidId(assetId) && (
+        (resource != null && resource.data.visibility == 'public') ||
+        isActiveStaff()
+      );
+      allow list: if (resource.data.visibility == 'public') || isActiveStaff();
+
+      allow create: if isSignedIn() &&
+        isValidId(assetId) &&
+        isValidMediaAsset(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        incoming().uploadedBy == request.auth.uid &&
+        isContentManager('media');
+
+      allow update: if isSignedIn() &&
+        isValidId(assetId) &&
+        isValidMediaAsset(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().uploadedBy == existing().uploadedBy &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'folder', 'category', 'url', 'storagePath', 'altText', 'caption', 'visibility', 'updatedAt'
+        ]) &&
+        isContentManager('media');
+
+      allow delete: if isSignedIn() && isValidId(assetId) && isContentManager('media');
+    }
+
+    // =====================================================================
+    // 12. BOOKING ENQUIRIES (STRICT PII ISOLATION + TERMINAL STATE LOCK)
+    // =====================================================================
+    match /bookingEnquiries/{enquiryId} {
+      allow get: if isSignedIn() && isValidId(enquiryId) && isBookingStaff();
+      allow list: if isSignedIn() && isBookingStaff();
+
+      // Public guests can submit new enquiries with strict schema validation
+      allow create: if isValidId(enquiryId) &&
+        isValidBookingEnquiry(incoming()) &&
+        incoming().status == 'new' &&
+        incoming().internalNotes == '' &&
+        incoming().updatedBy == 'public-guest' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      // Tiered updates + terminal state locking on 'archived'
+      allow update: if isSignedIn() &&
+        isValidId(enquiryId) &&
+        isValidBookingEnquiry(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().source == existing().source &&
+        incoming().updatedAt == request.time &&
+        incoming().updatedBy == request.auth.uid && (
+          // Tier 1: Super Admin / Admin can override archived state and edit enquiry metadata
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'guestName', 'email', 'phone', 'enquiryType', 'roomPreference',
+            'checkIn', 'checkOut', 'adults', 'children', 'message',
+            'status', 'internalNotes', 'updatedAt', 'updatedBy'
+          ])) ||
+          // Tier 2: Booking Manager can update status and internal notes while not archived
+          (isBookingStaff() && existing().status != 'archived' && incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'internalNotes', 'updatedAt', 'updatedBy'
+          ]))
+        );
+
+      allow delete: if isSignedIn() && isValidId(enquiryId) && isAdmin();
+    }
+
+    // =====================================================================
+    // 13. ACTIVITY LOGS (IMMUTABLE AUDIT TRAIL)
+    // =====================================================================
+    match /activityLogs/{logId} {
+      allow get: if isSignedIn() && isValidId(logId) && (isAdmin() || hasPermission('logs'));
+      allow list: if isSignedIn() && (isAdmin() || hasPermission('logs'));
+
+      allow create: if isSignedIn() &&
+        isValidId(logId) &&
+        isValidActivityLog(incoming()) &&
+        isActiveStaff();
+
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

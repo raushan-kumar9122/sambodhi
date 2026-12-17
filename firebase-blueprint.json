@@ -1,0 +1,364 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized Sambodhi Retreat staff account with RBAC role and granular module permissions.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 0, "maxLength": 64 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["SUPER_ADMIN", "ADMIN", "EDITOR", "BOOKING_MANAGER"] },
+        "active": { "type": "boolean" },
+        "permissions": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "lastLoginAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "active", "permissions", "createdAt", "updatedAt"]
+    },
+    "AdminInvite": {
+      "title": "AdminInvite",
+      "description": "Super Admin pre-authorized staff invitation keyed by sanitized email ID.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 0, "maxLength": 64 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["SUPER_ADMIN", "ADMIN", "EDITOR", "BOOKING_MANAGER"] },
+        "permissions": { "type": "object" },
+        "active": { "type": "boolean" },
+        "invitedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "displayName", "role", "permissions", "active", "invitedBy", "createdAt", "updatedAt"]
+    },
+    "CmsSetting": {
+      "title": "CmsSetting",
+      "description": "Centralized website configuration document for theme, navigation, footer, SEO, and global settings.",
+      "type": "object",
+      "properties": {
+        "settingKey": { "type": "string", "maxLength": 64 },
+        "visibility": { "type": "string", "enum": ["published", "draft"] },
+        "payload": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["settingKey", "visibility", "payload", "updatedAt", "updatedBy"]
+    },
+    "CmsPage": {
+      "title": "CmsPage",
+      "description": "Managed website page with visual section builder blocks, editorial workflow status, and SEO metadata.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "status": { "type": "string", "enum": ["draft", "pending_review", "published", "archived"] },
+        "template": { "type": "string", "maxLength": 64 },
+        "excerpt": { "type": "string", "maxLength": 500 },
+        "heroTitle": { "type": "string", "maxLength": 200 },
+        "heroSubtitle": { "type": "string", "maxLength": 600 },
+        "heroImage": { "type": "string", "maxLength": 1000 },
+        "sections": { "type": "array" },
+        "seo": { "type": "object" },
+        "version": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["title", "slug", "status", "template", "excerpt", "heroTitle", "heroSubtitle", "heroImage", "sections", "seo", "version", "createdAt", "updatedAt", "updatedBy"]
+    },
+    "CmsPageRevision": {
+      "title": "CmsPageRevision",
+      "description": "Immutable historical version snapshot of a managed CMS page for restoration.",
+      "type": "object",
+      "properties": {
+        "pageId": { "type": "string", "maxLength": 128 },
+        "version": { "type": "number" },
+        "note": { "type": "string", "maxLength": 300 },
+        "snapshot": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "createdBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["pageId", "version", "note", "snapshot", "createdAt", "createdBy"]
+    },
+    "Accommodation": {
+      "title": "Accommodation",
+      "description": "Resort accommodation category or residence managed by the CMS.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "maxLength": 80 },
+        "tagline": { "type": "string", "maxLength": 240 },
+        "description": { "type": "string", "maxLength": 3000 },
+        "capacityNote": { "type": "string", "maxLength": 160 },
+        "sizeNote": { "type": "string", "maxLength": 160 },
+        "rateNote": { "type": "string", "maxLength": 160 },
+        "highlights": { "type": "array" },
+        "amenities": { "type": "array" },
+        "featuredImage": { "type": "string", "maxLength": 1000 },
+        "galleryImages": { "type": "array" },
+        "order": { "type": "number" },
+        "featured": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["draft", "published", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["name", "slug", "category", "tagline", "description", "capacityNote", "sizeNote", "rateNote", "highlights", "amenities", "featuredImage", "galleryImages", "order", "featured", "status", "createdAt", "updatedAt", "updatedBy"]
+    },
+    "DiningItem": {
+      "title": "DiningItem",
+      "description": "Dining venue or culinary experience at Sambodhi Retreat.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "venueType": { "type": "string", "maxLength": 80 },
+        "tagline": { "type": "string", "maxLength": 240 },
+        "description": { "type": "string", "maxLength": 3000 },
+        "hoursNote": { "type": "string", "maxLength": 160 },
+        "highlights": { "type": "array" },
+        "menuHighlights": { "type": "array" },
+        "featuredImage": { "type": "string", "maxLength": 1000 },
+        "order": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "published", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["name", "slug", "venueType", "tagline", "description", "hoursNote", "highlights", "menuHighlights", "featuredImage", "order", "status", "createdAt", "updatedAt", "updatedBy"]
+    },
+    "ExperienceItem": {
+      "title": "ExperienceItem",
+      "description": "Resort leisure experience, pool, trail, or guest amenity.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "maxLength": 80 },
+        "tagline": { "type": "string", "maxLength": 240 },
+        "description": { "type": "string", "maxLength": 3000 },
+        "timingNote": { "type": "string", "maxLength": 160 },
+        "highlights": { "type": "array" },
+        "featuredImage": { "type": "string", "maxLength": 1000 },
+        "order": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "published", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["name", "slug", "category", "tagline", "description", "timingNote", "highlights", "featuredImage", "order", "status", "createdAt", "updatedAt", "updatedBy"]
+    },
+    "CelebrationVenue": {
+      "title": "CelebrationVenue",
+      "description": "Event, wedding, banquet, or corporate gathering space.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "eventType": { "type": "string", "maxLength": 80 },
+        "tagline": { "type": "string", "maxLength": 240 },
+        "description": { "type": "string", "maxLength": 3000 },
+        "settingNote": { "type": "string", "maxLength": 160 },
+        "highlights": { "type": "array" },
+        "featuredImage": { "type": "string", "maxLength": 1000 },
+        "order": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "published", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["name", "slug", "eventType", "tagline", "description", "settingNote", "highlights", "featuredImage", "order", "status", "createdAt", "updatedAt", "updatedBy"]
+    },
+    "GalleryItem": {
+      "title": "GalleryItem",
+      "description": "Curated gallery photograph or video displayed on the website.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "mediaType": { "type": "string", "enum": ["image", "video"] },
+        "category": { "type": "string", "maxLength": 80 },
+        "url": { "type": "string", "maxLength": 1000 },
+        "thumbnailUrl": { "type": "string", "maxLength": 1000 },
+        "altText": { "type": "string", "maxLength": 240 },
+        "caption": { "type": "string", "maxLength": 500 },
+        "order": { "type": "number" },
+        "featured": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["draft", "published"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["title", "mediaType", "category", "url", "thumbnailUrl", "altText", "caption", "order", "featured", "status", "createdAt", "updatedAt", "updatedBy"]
+    },
+    "Testimonial": {
+      "title": "Testimonial",
+      "description": "Moderated guest testimonial.",
+      "type": "object",
+      "properties": {
+        "guestName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "guestOrigin": { "type": "string", "maxLength": 120 },
+        "stayContext": { "type": "string", "maxLength": 160 },
+        "quote": { "type": "string", "minLength": 10, "maxLength": 1200 },
+        "rating": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "featured": { "type": "boolean" },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["guestName", "guestOrigin", "stayContext", "quote", "rating", "status", "featured", "order", "createdAt", "updatedAt", "updatedBy"]
+    },
+    "Offer": {
+      "title": "Offer",
+      "description": "Seasonal retreat offer or curated package.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "badge": { "type": "string", "maxLength": 60 },
+        "summary": { "type": "string", "maxLength": 1500 },
+        "inclusions": { "type": "array" },
+        "validFrom": { "type": "string", "maxLength": 20 },
+        "validUntil": { "type": "string", "maxLength": 20 },
+        "featuredImage": { "type": "string", "maxLength": 1000 },
+        "ctaLabel": { "type": "string", "maxLength": 80 },
+        "ctaHref": { "type": "string", "maxLength": 300 },
+        "order": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "published", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["title", "slug", "badge", "summary", "inclusions", "validFrom", "validUntil", "featuredImage", "ctaLabel", "ctaHref", "order", "status", "createdAt", "updatedAt", "updatedBy"]
+    },
+    "MediaAsset": {
+      "title": "MediaAsset",
+      "description": "Central media library asset metadata referencing Storage or verified URLs.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "folder": { "type": "string", "maxLength": 80 },
+        "category": { "type": "string", "maxLength": 80 },
+        "mimeType": { "type": "string", "maxLength": 80 },
+        "sizeBytes": { "type": "number" },
+        "url": { "type": "string", "maxLength": 1000 },
+        "storagePath": { "type": "string", "maxLength": 400 },
+        "altText": { "type": "string", "maxLength": 240 },
+        "caption": { "type": "string", "maxLength": 500 },
+        "visibility": { "type": "string", "enum": ["public", "private"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "uploadedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["name", "folder", "category", "mimeType", "sizeBytes", "url", "storagePath", "altText", "caption", "visibility", "createdAt", "updatedAt", "uploadedBy"]
+    },
+    "BookingEnquiry": {
+      "title": "BookingEnquiry",
+      "description": "Confidential guest stay, dining, or celebration enquiry with PII strictly restricted to authorized booking staff.",
+      "type": "object",
+      "properties": {
+        "guestName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 32 },
+        "enquiryType": { "type": "string", "enum": ["stay", "wedding", "corporate", "dining", "general"] },
+        "roomPreference": { "type": "string", "maxLength": 120 },
+        "checkIn": { "type": "string", "maxLength": 20 },
+        "checkOut": { "type": "string", "maxLength": 20 },
+        "adults": { "type": "number" },
+        "children": { "type": "number" },
+        "message": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["new", "contacted", "confirmed", "cancelled", "archived"] },
+        "internalNotes": { "type": "string", "maxLength": 2000 },
+        "source": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["guestName", "email", "phone", "enquiryType", "roomPreference", "checkIn", "checkOut", "adults", "children", "message", "status", "internalNotes", "source", "createdAt", "updatedAt", "updatedBy"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Append-only security and CMS audit trail recording administrative actions.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorEmail": { "type": "string", "maxLength": 200 },
+        "actorRole": { "type": "string", "maxLength": 40 },
+        "action": { "type": "string", "maxLength": 80 },
+        "module": { "type": "string", "maxLength": 80 },
+        "targetId": { "type": "string", "maxLength": 160 },
+        "summary": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorEmail", "actorRole", "action", "module", "targetId", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/adminUsers/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized staff profiles and RBAC roles/permissions."
+    },
+    "/adminInvites/{inviteId}": {
+      "schema": { "$ref": "#/entities/AdminInvite" },
+      "description": "Super Admin staff invitations for activating verified accounts."
+    },
+    "/cmsSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/CmsSetting" },
+      "description": "Global published and draft settings (theme, navigation, footer, seo, global)."
+    },
+    "/cmsPages/{pageId}": {
+      "schema": { "$ref": "#/entities/CmsPage" },
+      "description": "Managed resort website pages with drag-and-drop sections."
+    },
+    "/cmsPages/{pageId}/revisions/{revisionId}": {
+      "schema": { "$ref": "#/entities/CmsPageRevision" },
+      "description": "Immutable page revision snapshots for restore."
+    },
+    "/accommodations/{itemId}": {
+      "schema": { "$ref": "#/entities/Accommodation" },
+      "description": "Resort cottages, suites, and rooms."
+    },
+    "/diningItems/{itemId}": {
+      "schema": { "$ref": "#/entities/DiningItem" },
+      "description": "Dining venues and culinary experiences."
+    },
+    "/experiences/{itemId}": {
+      "schema": { "$ref": "#/entities/ExperienceItem" },
+      "description": "Pools, nature trails, and guest recreation."
+    },
+    "/celebrationVenues/{itemId}": {
+      "schema": { "$ref": "#/entities/CelebrationVenue" },
+      "description": "Weddings, corporate retreats, banquets, and events."
+    },
+    "/galleryItems/{itemId}": {
+      "schema": { "$ref": "#/entities/GalleryItem" },
+      "description": "Resort photo and video gallery entries."
+    },
+    "/testimonials/{itemId}": {
+      "schema": { "$ref": "#/entities/Testimonial" },
+      "description": "Moderated guest testimonials."
+    },
+    "/offers/{itemId}": {
+      "schema": { "$ref": "#/entities/Offer" },
+      "description": "Seasonal offers and packages."
+    },
+    "/mediaAssets/{assetId}": {
+      "schema": { "$ref": "#/entities/MediaAsset" },
+      "description": "Media library catalog."
+    },
+    "/bookingEnquiries/{enquiryId}": {
+      "schema": { "$ref": "#/entities/BookingEnquiry" },
+      "description": "Confidential guest booking and contact enquiries."
+    },
+    "/activityLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Immutable admin audit log."
+    }
+  }
+}
