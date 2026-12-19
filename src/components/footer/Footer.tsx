@@ -83,15 +83,6 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   </a>
                 </li>
               ))}
-              <li>
-                <a
-                  href={adminHref}
-                  onClick={(e) => handleLinkClick(e, adminHref)}
-                  className="font-[family-name:var(--font-body)] text-[13.5px] font-medium text-[#DFC57B] transition-colors duration-200 hover:text-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A88A36]"
-                >
-                  Admin Panel
-                </a>
-              </li>
             </ul>
           </div>
 
@@ -198,16 +189,6 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                 </a>
               </React.Fragment>
             ))}
-            <span aria-hidden="true" className="text-[#A88A36]/45">
-              |
-            </span>
-            <a
-              href={adminHref}
-              onClick={(e) => handleLinkClick(e, adminHref)}
-              className="font-medium text-[#DFC57B] transition-colors duration-200 hover:text-[#FFFFFF]"
-            >
-              Admin Panel
-            </a>
           </div>
 
           <p className="text-center sm:text-right">{footer.copyrightText}</p>

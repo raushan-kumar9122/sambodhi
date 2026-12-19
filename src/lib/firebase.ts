@@ -104,6 +104,33 @@ export function isSafePublicUrl(url: string): boolean {
   }
 }
 
+/**
+ * Normalizes pasted image links for safe direct rendering in <img> tags.
+ * Converts Google Drive view/share links into direct image URLs automatically.
+ */
+export function normalizeImageUrlInput(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+
+  // Match https://drive.google.com/file/d/<ID>/view...
+  const driveFileMatch = trimmed.match(
+    /^https:\/\/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i,
+  );
+  if (driveFileMatch?.[1]) {
+    return `https://lh3.googleusercontent.com/d/${driveFileMatch[1]}`;
+  }
+
+  // Match https://drive.google.com/open?id=<ID> or uc?id=<ID>
+  const driveParamMatch = trimmed.match(
+    /^https:\/\/drive\.google\.com\/(?:open|uc)\?.*[&?]id=([a-zA-Z0-9_-]+)/i,
+  );
+  if (driveParamMatch?.[1]) {
+    return `https://lh3.googleusercontent.com/d/${driveParamMatch[1]}`;
+  }
+
+  return trimmed;
+}
+
 export const STAFF_ID_DOMAIN = 'staff.sambodhiretreat.internal';
 
 export function sanitizeStaffUserId(raw: string): string {

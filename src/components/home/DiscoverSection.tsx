@@ -1,6 +1,8 @@
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
-import { RESORT_CONTACT, RESORT_MEDIA } from '../../data/homepage';
+import { useCms } from '../../context/CmsContext';
+import { resolveSiteMediaSlot } from '../../data/cmsDefaults';
+import { RESORT_CONTACT } from '../../data/homepage';
 import { Reveal } from './Reveal';
 
 interface DiscoverSectionProps {
@@ -8,6 +10,9 @@ interface DiscoverSectionProps {
 }
 
 export const DiscoverSection: React.FC<DiscoverSectionProps> = ({ onNavigate }) => {
+  const { siteMedia, global } = useCms();
+  const discoverMedia = resolveSiteMediaSlot(siteMedia, 'homeDiscover');
+
   return (
     <section
       id="discover-sambodhi"
@@ -20,8 +25,8 @@ export const DiscoverSection: React.FC<DiscoverSectionProps> = ({ onNavigate }) 
           <Reveal className="lg:col-span-6">
             <div className="group relative h-full min-h-[360px] overflow-hidden border border-[#173D32]/12 bg-[#173D32]/5 lg:min-h-[540px]">
               <img
-                src={RESORT_MEDIA.cottageVeranda.src}
-                alt={RESORT_MEDIA.cottageVeranda.alt}
+                src={discoverMedia.src}
+                alt={discoverMedia.alt}
                 referrerPolicy="no-referrer"
                 loading="lazy"
                 className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
@@ -56,11 +61,11 @@ export const DiscoverSection: React.FC<DiscoverSectionProps> = ({ onNavigate }) 
 
             {/* Quiet unboxed editorial metadata */}
             <div className="mt-8 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[#173D32]/12 pt-6 text-[12px] tracking-[0.06em] text-[#173D32]/75">
-              <span>{RESORT_CONTACT.shortAddress}</span>
+              <span>{global.shortAddress || RESORT_CONTACT.shortAddress}</span>
               <span aria-hidden="true" className="text-[#A88A36]">
                 ·
               </span>
-              <span className="tabular-nums">{RESORT_CONTACT.phoneDisplay}</span>
+              <span className="tabular-nums">{global.phoneDisplay || RESORT_CONTACT.phoneDisplay}</span>
             </div>
 
             <div className="mt-9">

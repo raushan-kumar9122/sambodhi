@@ -19,7 +19,9 @@ import {
   OVERVIEW_AMENITIES,
   PROPERTY_GLANCE_ITEMS,
 } from '../../data/resortOverview';
-import { RESORT_CONTACT, RESORT_MEDIA } from '../../data/homepage';
+import { useCms } from '../../context/CmsContext';
+import { resolveSiteMediaSlot } from '../../data/cmsDefaults';
+import { RESORT_CONTACT } from '../../data/homepage';
 import { Reveal } from '../home/Reveal';
 
 interface ResortOverviewBodyProps {
@@ -50,6 +52,12 @@ const AMENITY_ICON_MAP: Record<
 export const ResortOverviewBody: React.FC<ResortOverviewBodyProps> = ({
   onNavigate,
 }) => {
+  const { siteMedia, global } = useCms();
+  const arrivalMedia = resolveSiteMediaSlot(siteMedia, 'overviewArrival');
+  const groundsMainMedia = resolveSiteMediaSlot(siteMedia, 'overviewGroundsMain');
+  const groundsArchMedia = resolveSiteMediaSlot(siteMedia, 'overviewGroundsArch');
+  const groundsCornerMedia = resolveSiteMediaSlot(siteMedia, 'overviewGroundsCorner');
+
   return (
     <>
       {/* SECTION 3 — THE ARRIVAL EXPERIENCE */}
@@ -64,8 +72,8 @@ export const ResortOverviewBody: React.FC<ResortOverviewBodyProps> = ({
             <Reveal className="lg:col-span-6">
               <div className="group relative h-full min-h-[380px] overflow-hidden border border-[#173D32]/12 bg-[#F8F6EF] lg:min-h-[580px]">
                 <img
-                  src={RESORT_MEDIA.cottageVeranda.src}
-                  alt={RESORT_MEDIA.cottageVeranda.alt}
+                  src={arrivalMedia.src}
+                  alt={arrivalMedia.alt}
                   referrerPolicy="no-referrer"
                   loading="lazy"
                   className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
@@ -138,11 +146,11 @@ export const ResortOverviewBody: React.FC<ResortOverviewBodyProps> = ({
                 </a>
 
                 <a
-                  href={RESORT_CONTACT.phoneHref}
+                  href={global.phoneHref || RESORT_CONTACT.phoneHref}
                   className="inline-flex min-h-[48px] items-center gap-2 border border-[#173D32]/25 px-6 py-3 text-[11px] font-semibold uppercase tracking-[0.15em] text-[#173D32] tabular-nums whitespace-nowrap transition-colors duration-200 hover:border-[#173D32] hover:bg-[#173D32] hover:text-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A88A36]"
                 >
                   <Phone className="h-3.5 w-3.5 text-[#A88A36]" strokeWidth={1.75} aria-hidden="true" />
-                  <span>{RESORT_CONTACT.phoneDisplay}</span>
+                  <span>{global.phoneDisplay || RESORT_CONTACT.phoneDisplay}</span>
                 </a>
               </div>
             </Reveal>
@@ -186,8 +194,8 @@ export const ResortOverviewBody: React.FC<ResortOverviewBodyProps> = ({
               <figure className="group flex h-full flex-col">
                 <div className="aspect-[16/10] w-full flex-1 overflow-hidden border border-[#173D32]/12 bg-[#10291F] lg:min-h-[540px]">
                   <img
-                    src={RESORT_MEDIA.natureTrails.src}
-                    alt={RESORT_MEDIA.natureTrails.alt}
+                    src={groundsMainMedia.src}
+                    alt={groundsMainMedia.alt}
                     referrerPolicy="no-referrer"
                     loading="lazy"
                     className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
@@ -214,8 +222,8 @@ export const ResortOverviewBody: React.FC<ResortOverviewBodyProps> = ({
                 <figure className="group">
                   <div className="aspect-[16/10] w-full overflow-hidden border border-[#173D32]/12 bg-[#10291F]">
                     <img
-                      src={RESORT_MEDIA.heroSanctuary.src}
-                      alt={RESORT_MEDIA.heroSanctuary.alt}
+                      src={groundsArchMedia.src}
+                      alt={groundsArchMedia.alt}
                       referrerPolicy="no-referrer"
                       loading="lazy"
                       className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]"
@@ -241,8 +249,8 @@ export const ResortOverviewBody: React.FC<ResortOverviewBodyProps> = ({
                 <figure className="group">
                   <div className="aspect-[16/10] w-full overflow-hidden border border-[#173D32]/12 bg-[#10291F]">
                     <img
-                      src={RESORT_MEDIA.splashPool.src}
-                      alt={RESORT_MEDIA.splashPool.alt}
+                      src={groundsCornerMedia.src}
+                      alt={groundsCornerMedia.alt}
                       referrerPolicy="no-referrer"
                       loading="lazy"
                       className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]"

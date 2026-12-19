@@ -1,6 +1,8 @@
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
+import { useCms } from '../../context/CmsContext';
 import { CELEBRATION_CATEGORIES } from '../../data/homepage';
+import { isSafePublicUrl } from '../../lib/firebase';
 import { Reveal } from './Reveal';
 
 interface CelebrationsSectionProps {
@@ -10,6 +12,34 @@ interface CelebrationsSectionProps {
 export const CelebrationsSection: React.FC<CelebrationsSectionProps> = ({
   onNavigate,
 }) => {
+  const { celebrations } = useCms();
+
+  const displayEvents =
+    celebrations.length > 0
+      ? celebrations.slice(0, 4).map((venue, idx) => {
+          const fallback =
+            CELEBRATION_CATEGORIES.find(
+              (c) =>
+                c.id === venue.slug ||
+                c.title.toLowerCase() === venue.name.toLowerCase(),
+            ) ?? CELEBRATION_CATEGORIES[idx % CELEBRATION_CATEGORIES.length];
+          const src =
+            venue.featuredImage && isSafePublicUrl(venue.featuredImage)
+              ? venue.featuredImage
+              : fallback.media.src;
+          return {
+            id: venue.id,
+            title: venue.name,
+            description: venue.tagline || venue.description || fallback.description,
+            href: `/events#${venue.slug || fallback.id}`,
+            media: {
+              src,
+              alt: `${venue.name} — Sambodhi Retreat`,
+            },
+          };
+        })
+      : CELEBRATION_CATEGORIES;
+
   return (
     <section
       id="celebrations-showcase"
@@ -35,7 +65,7 @@ export const CelebrationsSection: React.FC<CelebrationsSectionProps> = ({
 
         {/* Four Image-Led Event Cards */}
         <div className="mt-14 grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-4">
-          {CELEBRATION_CATEGORIES.map((eventItem, idx) => (
+          {displayEvents.map((eventItem, idx) => (
             <Reveal key={eventItem.id} delayMs={idx * 70}>
               <a
                 href={eventItem.href}

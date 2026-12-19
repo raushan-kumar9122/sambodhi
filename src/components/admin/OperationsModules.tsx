@@ -24,6 +24,8 @@ import {
   GlobalSiteSettings,
   NavigationSettings,
 } from '../../types/cms';
+import { MediaUrlInput } from './MediaUrlInput';
+import { AccountSecurityModule } from './AccountSecurityModule';
 
 // =========================================================================
 // 1. SEO MANAGER
@@ -157,14 +159,12 @@ export const SeoManagerModule: React.FC = () => {
           />
         </div>
         <div>
-          <label className="font-semibold uppercase tracking-[0.12em] text-[#173D32]">
-            Default Open Graph Image URL
-          </label>
-          <input
-            type="text"
+          <MediaUrlInput
+            compact
+            label="Default Open Graph Image URL"
+            folder="Branding"
             value={form.defaultOgImage}
-            onChange={(e) => setForm({ ...form, defaultOgImage: e.target.value })}
-            className="mt-1.5 w-full border border-[#173D32]/20 px-3 py-2 font-mono text-sm"
+            onChange={(nextUrl) => setForm({ ...form, defaultOgImage: nextUrl })}
           />
         </div>
         <div>
@@ -424,6 +424,7 @@ export const WebsiteSettingsModule: React.FC = () => {
   const [form, setForm] = useState<GlobalSiteSettings>(global);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<'general' | 'security'>('general');
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -441,8 +442,49 @@ export const WebsiteSettingsModule: React.FC = () => {
     }
   };
 
+  if (activeTab === 'security') {
+    return (
+      <div className="space-y-5">
+        <div className="flex flex-wrap gap-2 border-b border-[#173D32]/15 pb-3">
+          <button
+            type="button"
+            onClick={() => setActiveTab('general')}
+            className="border border-[#173D32]/20 bg-[#FFFFFF] px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#173D32]"
+          >
+            General Settings
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('security')}
+            className="border border-[#173D32] bg-[#173D32] px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#FFFFFF]"
+          >
+            Account Security
+          </button>
+        </div>
+        <AccountSecurityModule />
+      </div>
+    );
+  }
+
   return (
     <form onSubmit={handleSave} className="space-y-5 text-xs">
+      <div className="flex flex-wrap gap-2 border-b border-[#173D32]/15 pb-3">
+        <button
+          type="button"
+          onClick={() => setActiveTab('general')}
+          className="border border-[#173D32] bg-[#173D32] px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#FFFFFF]"
+        >
+          General Settings
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('security')}
+          className="border border-[#173D32]/20 bg-[#FFFFFF] px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#173D32]"
+        >
+          Account Security
+        </button>
+      </div>
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-serif text-2xl text-[#10291F]">Global Website Settings</h2>
@@ -475,12 +517,12 @@ export const WebsiteSettingsModule: React.FC = () => {
           />
         </div>
         <div>
-          <label className="font-semibold text-[#173D32]">Logo Asset URL</label>
-          <input
-            type="text"
+          <MediaUrlInput
+            compact
+            label="Logo Asset URL"
+            folder="Branding"
             value={form.logoUrl}
-            onChange={(e) => setForm({ ...form, logoUrl: e.target.value })}
-            className="mt-1 w-full border border-[#173D32]/20 px-3 py-2 font-mono text-sm"
+            onChange={(nextUrl) => setForm({ ...form, logoUrl: nextUrl })}
           />
         </div>
         <div>

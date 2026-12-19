@@ -7,7 +7,8 @@ import {
   Trees,
 } from 'lucide-react';
 import { PHILOSOPHY_PILLARS, PhilosophyPillar } from '../../data/about';
-import { RESORT_MEDIA } from '../../data/homepage';
+import { useCms } from '../../context/CmsContext';
+import { resolveSiteMediaSlot } from '../../data/cmsDefaults';
 import { Reveal } from '../home/Reveal';
 
 interface AboutStorySectionsProps {
@@ -27,6 +28,12 @@ const PILLAR_ICONS: Record<
 export const AboutStorySections: React.FC<AboutStorySectionsProps> = ({
   onNavigate,
 }) => {
+  const { siteMedia } = useCms();
+  const storyMedia = resolveSiteMediaSlot(siteMedia, 'aboutStory');
+  const heritageMedia = resolveSiteMediaSlot(siteMedia, 'aboutHeritage');
+  const visionMedia = resolveSiteMediaSlot(siteMedia, 'aboutVision');
+  const missionMedia = resolveSiteMediaSlot(siteMedia, 'aboutMission');
+
   const scrollToOverview = () => {
     const el = document.getElementById('resort-overview');
     if (el) {
@@ -50,8 +57,8 @@ export const AboutStorySections: React.FC<AboutStorySectionsProps> = ({
             <Reveal className="lg:col-span-6">
               <div className="group relative h-full min-h-[360px] overflow-hidden border border-[#173D32]/12 bg-[#F8F6EF] lg:min-h-[540px]">
                 <img
-                  src={RESORT_MEDIA.cottageVeranda.src}
-                  alt={RESORT_MEDIA.cottageVeranda.alt}
+                  src={storyMedia.src}
+                  alt={storyMedia.alt}
                   referrerPolicy="no-referrer"
                   loading="lazy"
                   className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
@@ -159,8 +166,8 @@ export const AboutStorySections: React.FC<AboutStorySectionsProps> = ({
             <Reveal delayMs={120} className="order-1 lg:order-2 lg:col-span-7">
               <div className="group relative h-full min-h-[340px] overflow-hidden border border-[#173D32]/12 bg-[#10291F] lg:min-h-[500px]">
                 <img
-                  src={RESORT_MEDIA.heroSanctuary.src}
-                  alt={RESORT_MEDIA.heroSanctuary.alt}
+                  src={heritageMedia.src}
+                  alt={heritageMedia.alt}
                   referrerPolicy="no-referrer"
                   loading="lazy"
                   className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
@@ -255,8 +262,8 @@ export const AboutStorySections: React.FC<AboutStorySectionsProps> = ({
               <article className="group flex h-full flex-col border border-[#173D32]/12 bg-[#FFFFFF]">
                 <div className="aspect-[16/10] w-full overflow-hidden bg-[#173D32]/8">
                   <img
-                    src={RESORT_MEDIA.splashPool.src}
-                    alt={RESORT_MEDIA.splashPool.alt}
+                    src={visionMedia.src}
+                    alt={visionMedia.alt}
                     referrerPolicy="no-referrer"
                     loading="lazy"
                     className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]"
@@ -284,8 +291,8 @@ export const AboutStorySections: React.FC<AboutStorySectionsProps> = ({
               <article className="group flex h-full flex-col border border-[#173D32]/12 bg-[#FFFFFF]">
                 <div className="aspect-[16/10] w-full overflow-hidden bg-[#173D32]/8">
                   <img
-                    src={RESORT_MEDIA.fineDining.src}
-                    alt={RESORT_MEDIA.fineDining.alt}
+                    src={missionMedia.src}
+                    alt={missionMedia.alt}
                     referrerPolicy="no-referrer"
                     loading="lazy"
                     className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]"

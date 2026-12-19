@@ -34,6 +34,11 @@ export interface AdminUserProfile {
   createdAt?: Timestamp;
   updatedAt?: Timestamp;
   lastLoginAt?: Timestamp;
+  notificationEmail?: string;
+  securityAlertsEnabled?: boolean;
+  sessionsInvalidatedAt?: Timestamp;
+  knownDevices?: string[];
+  userIdUpdatedAt?: Timestamp;
 }
 
 export interface AdminInviteRecord {
@@ -211,6 +216,34 @@ export interface GlobalSeoSettings {
   googleAnalyticsId: string;
   structuredDataHotelName: string;
   structuredDataPriceRange: string;
+}
+
+export interface SiteMediaSlot {
+  url: string;
+  alt: string;
+}
+
+export interface SiteMediaSettings {
+  homeHero: SiteMediaSlot;
+  homeDiscover: SiteMediaSlot;
+  homeDining: SiteMediaSlot;
+  homeClosingCta: SiteMediaSlot;
+  aboutHero: SiteMediaSlot;
+  aboutStory: SiteMediaSlot;
+  aboutHeritage: SiteMediaSlot;
+  aboutVision: SiteMediaSlot;
+  aboutMission: SiteMediaSlot;
+  aboutArchitectureHero: SiteMediaSlot;
+  aboutArchitectureSplit: SiteMediaSlot;
+  aboutLandscapeMain: SiteMediaSlot;
+  aboutLandscapePool: SiteMediaSlot;
+  aboutClosing: SiteMediaSlot;
+  overviewHero: SiteMediaSlot;
+  overviewArrival: SiteMediaSlot;
+  overviewGroundsMain: SiteMediaSlot;
+  overviewGroundsArch: SiteMediaSlot;
+  overviewGroundsCorner: SiteMediaSlot;
+  overviewClosing: SiteMediaSlot;
 }
 
 export interface AccommodationRecord {
@@ -394,6 +427,59 @@ export interface ActivityLogRecord {
   createdAt?: Timestamp;
 }
 
+export type SecurityEventType =
+  | 'LOGIN_SUCCESS'
+  | 'NEW_DEVICE_LOGIN'
+  | 'FAILED_LOGIN'
+  | 'USER_ID_CHANGED'
+  | 'PASSWORD_CHANGED'
+  | 'FORGOT_PASSWORD'
+  | 'PASSWORD_RESET_SUCCESS'
+  | 'ADMIN_ACCOUNT_CREATED'
+  | 'SECURITY_SETTINGS_CHANGED'
+  | 'SESSION_TERMINATED';
+
+export type SecuritySeverity = 'info' | 'warning' | 'critical';
+
+export interface AdminSessionRecord {
+  id: string;
+  uid: string;
+  sessionId: string;
+  deviceLabel: string;
+  browser: string;
+  os: string;
+  ipAddress: string;
+  userAgent: string;
+  rememberMe: boolean;
+  active: boolean;
+  createdAt?: Timestamp;
+  lastActiveAt?: Timestamp;
+  revokedAt?: Timestamp;
+}
+
+export interface SecurityLogRecord {
+  id: string;
+  actorUid: string;
+  actorEmail: string;
+  actorUserId: string;
+  actorRole: string;
+  eventType: SecurityEventType;
+  severity: SecuritySeverity;
+  summary: string;
+  ipAddress: string;
+  deviceLabel: string;
+  browser: string;
+  createdAt?: Timestamp;
+}
+
+export interface AdminUserAliasRecord {
+  uid: string;
+  userId: string;
+  isInternalId: boolean;
+  loginHandle: string;
+  updatedAt?: Timestamp;
+}
+
 export type AdminModuleId =
   | 'dashboard'
   | 'pages'
@@ -413,4 +499,5 @@ export type AdminModuleId =
   | 'navigation'
   | 'users'
   | 'settings'
+  | 'account-security'
   | 'logs';

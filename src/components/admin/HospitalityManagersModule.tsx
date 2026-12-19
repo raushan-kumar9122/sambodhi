@@ -2,20 +2,14 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Check, Plus, Save, Star, Trash2, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useCms } from '../../context/CmsContext';
+import { isSafePublicUrl, normalizeImageUrlInput } from '../../lib/firebase';
 import {
   deleteCmsDocument,
   fetchCollectionAdmin,
   saveEntityRecord,
 } from '../../services/cmsService';
-import {
-  AccommodationRecord,
-  CelebrationVenueRecord,
-  DiningRecord,
-  ExperienceRecord,
-  GalleryRecord,
-  OfferRecord,
-  TestimonialRecord,
-} from '../../types/cms';
+import { TestimonialRecord } from '../../types/cms';
+import { MediaUrlInput } from './MediaUrlInput';
 
 type HospitalityKind =
   | 'accommodation'
@@ -256,6 +250,10 @@ export const HospitalityManagersModule: React.FC<{ kind: HospitalityKind }> = ({
 
       if (kind === 'accommodation') {
         const name = String(form.name || '').trim();
+        const featuredImg = normalizeImageUrlInput(String(form.featuredImage || ''));
+        if (!isSafePublicUrl(featuredImg)) {
+          throw new Error('Featured image URL must start with https:// or /');
+        }
         label = name;
         payload = {
           name,
@@ -268,14 +266,18 @@ export const HospitalityManagersModule: React.FC<{ kind: HospitalityKind }> = ({
           rateNote: String(form.rateNote || ''),
           highlights: parseLines(String(form.highlightsText || '')),
           amenities: parseLines(String(form.amenitiesText || '')),
-          featuredImage: String(form.featuredImage || ''),
-          galleryImages: parseLines(String(form.galleryImagesText || '')),
+          featuredImage: featuredImg,
+          galleryImages: parseLines(String(form.galleryImagesText || '')).map(normalizeImageUrlInput),
           order: Number(form.order || 1),
           featured: Boolean(form.featured),
           status: String(form.status || 'published'),
         };
       } else if (kind === 'dining') {
         const name = String(form.name || '').trim();
+        const featuredImg = normalizeImageUrlInput(String(form.featuredImage || ''));
+        if (!isSafePublicUrl(featuredImg)) {
+          throw new Error('Featured image URL must start with https:// or /');
+        }
         label = name;
         payload = {
           name,
@@ -286,12 +288,16 @@ export const HospitalityManagersModule: React.FC<{ kind: HospitalityKind }> = ({
           hoursNote: String(form.hoursNote || ''),
           highlights: parseLines(String(form.highlightsText || '')),
           menuHighlights: parseLines(String(form.menuHighlightsText || '')),
-          featuredImage: String(form.featuredImage || ''),
+          featuredImage: featuredImg,
           order: Number(form.order || 1),
           status: String(form.status || 'published'),
         };
       } else if (kind === 'experiences') {
         const name = String(form.name || '').trim();
+        const featuredImg = normalizeImageUrlInput(String(form.featuredImage || ''));
+        if (!isSafePublicUrl(featuredImg)) {
+          throw new Error('Featured image URL must start with https:// or /');
+        }
         label = name;
         payload = {
           name,
@@ -301,12 +307,16 @@ export const HospitalityManagersModule: React.FC<{ kind: HospitalityKind }> = ({
           description: String(form.description || ''),
           timingNote: String(form.timingNote || ''),
           highlights: parseLines(String(form.highlightsText || '')),
-          featuredImage: String(form.featuredImage || ''),
+          featuredImage: featuredImg,
           order: Number(form.order || 1),
           status: String(form.status || 'published'),
         };
       } else if (kind === 'celebrations') {
         const name = String(form.name || '').trim();
+        const featuredImg = normalizeImageUrlInput(String(form.featuredImage || ''));
+        if (!isSafePublicUrl(featuredImg)) {
+          throw new Error('Featured image URL must start with https:// or /');
+        }
         label = name;
         payload = {
           name,
@@ -316,19 +326,23 @@ export const HospitalityManagersModule: React.FC<{ kind: HospitalityKind }> = ({
           description: String(form.description || ''),
           settingNote: String(form.settingNote || ''),
           highlights: parseLines(String(form.highlightsText || '')),
-          featuredImage: String(form.featuredImage || ''),
+          featuredImage: featuredImg,
           order: Number(form.order || 1),
           status: String(form.status || 'published'),
         };
       } else if (kind === 'gallery') {
         const title = String(form.title || '').trim();
+        const normalizedUrl = normalizeImageUrlInput(String(form.url || ''));
+        if (!isSafePublicUrl(normalizedUrl)) {
+          throw new Error('Media URL must start with https:// or /');
+        }
         label = title;
         payload = {
           title,
           mediaType: String(form.mediaType || 'image'),
           category: String(form.category || 'General'),
-          url: String(form.url || ''),
-          thumbnailUrl: String(form.thumbnailUrl || form.url || ''),
+          url: normalizedUrl,
+          thumbnailUrl: normalizeImageUrlInput(String(form.thumbnailUrl || normalizedUrl)),
           altText: String(form.altText || title),
           caption: String(form.caption || ''),
           order: Number(form.order || 1),
@@ -350,6 +364,10 @@ export const HospitalityManagersModule: React.FC<{ kind: HospitalityKind }> = ({
         };
       } else if (kind === 'offers') {
         const title = String(form.title || '').trim();
+        const featuredImg = normalizeImageUrlInput(String(form.featuredImage || ''));
+        if (!isSafePublicUrl(featuredImg)) {
+          throw new Error('Featured image URL must start with https:// or /');
+        }
         label = title;
         payload = {
           title,
@@ -359,7 +377,7 @@ export const HospitalityManagersModule: React.FC<{ kind: HospitalityKind }> = ({
           inclusions: parseLines(String(form.inclusionsText || '')),
           validFrom: String(form.validFrom || ''),
           validUntil: String(form.validUntil || ''),
-          featuredImage: String(form.featuredImage || ''),
+          featuredImage: featuredImg,
           ctaLabel: String(form.ctaLabel || 'Enquire for Offer'),
           ctaHref: String(form.ctaHref || '/book-your-stay'),
           order: Number(form.order || 1),
@@ -474,7 +492,12 @@ export const HospitalityManagersModule: React.FC<{ kind: HospitalityKind }> = ({
                 className="flex flex-col border border-[#173D32]/12 bg-[#FFFFFF]"
               >
                 {img ? (
-                  <img src={img} alt={title} className="h-40 w-full object-cover" />
+                  <img
+                    src={img}
+                    alt={title}
+                    referrerPolicy="no-referrer"
+                    className="h-40 w-full object-cover"
+                  />
                 ) : null}
                 <div className="flex flex-1 flex-col p-4 text-xs">
                   <div className="flex items-center justify-between gap-2">
@@ -687,16 +710,22 @@ export const HospitalityManagersModule: React.FC<{ kind: HospitalityKind }> = ({
                       </select>
                     </div>
                   </div>
-                  <div>
-                    <label className="font-semibold text-[#173D32]">Media URL (https:// or /) *</label>
-                    <input
-                      type="text"
-                      required
-                      value={String(form.url || '')}
-                      onChange={(e) => setForm({ ...form, url: e.target.value })}
-                      className="mt-1 w-full border border-[#173D32]/20 px-3 py-2 font-mono"
-                    />
-                  </div>
+                  <MediaUrlInput
+                    label="Media URL (https://, Google Drive link, or /) *"
+                    required
+                    allowVideo={String(form.mediaType || 'image') === 'video'}
+                    folder="General"
+                    value={String(form.url || '')}
+                    onChange={(nextUrl, suggestedAlt) =>
+                      setForm({
+                        ...form,
+                        url: nextUrl,
+                        ...(suggestedAlt && !String(form.altText || '').trim()
+                          ? { altText: suggestedAlt }
+                          : {}),
+                      })
+                    }
+                  />
                   <div>
                     <label className="font-semibold text-[#173D32]">Alt Text</label>
                     <input
@@ -789,15 +818,12 @@ export const HospitalityManagersModule: React.FC<{ kind: HospitalityKind }> = ({
                       className="mt-1 w-full border border-[#173D32]/20 p-2.5"
                     />
                   </div>
-                  <div>
-                    <label className="font-semibold text-[#173D32]">Featured Image URL</label>
-                    <input
-                      type="text"
-                      value={String(form.featuredImage || '')}
-                      onChange={(e) => setForm({ ...form, featuredImage: e.target.value })}
-                      className="mt-1 w-full border border-[#173D32]/20 px-3 py-2 font-mono"
-                    />
-                  </div>
+                  <MediaUrlInput
+                    label="Featured Image URL"
+                    folder="General"
+                    value={String(form.featuredImage || '')}
+                    onChange={(nextUrl) => setForm({ ...form, featuredImage: nextUrl })}
+                  />
                 </>
               ) : (
                 /* Accommodation, Dining, Experiences, Celebrations */
@@ -887,15 +913,20 @@ export const HospitalityManagersModule: React.FC<{ kind: HospitalityKind }> = ({
                       />
                     </div>
                   ) : null}
-                  <div>
-                    <label className="font-semibold text-[#173D32]">Featured Image URL</label>
-                    <input
-                      type="text"
-                      value={String(form.featuredImage || '')}
-                      onChange={(e) => setForm({ ...form, featuredImage: e.target.value })}
-                      className="mt-1 w-full border border-[#173D32]/20 px-3 py-2 font-mono"
-                    />
-                  </div>
+                  <MediaUrlInput
+                    label="Featured Image URL"
+                    folder={
+                      kind === 'accommodation'
+                        ? 'Accommodations'
+                        : kind === 'dining'
+                          ? 'Dining'
+                          : kind === 'experiences'
+                            ? 'Experiences'
+                            : 'Celebrations'
+                    }
+                    value={String(form.featuredImage || '')}
+                    onChange={(nextUrl) => setForm({ ...form, featuredImage: nextUrl })}
+                  />
                   <div>
                     <label className="font-semibold text-[#173D32]">Highlights (one per line)</label>
                     <textarea

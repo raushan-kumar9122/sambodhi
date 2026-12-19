@@ -1,7 +1,9 @@
 import React from 'react';
 import { ArrowRight, MapPin, Navigation, Phone } from 'lucide-react';
 import { ABOUT_EXPERIENCE_HIGHLIGHTS } from '../../data/about';
-import { RESORT_CONTACT, RESORT_MEDIA } from '../../data/homepage';
+import { useCms } from '../../context/CmsContext';
+import { resolveSiteMediaSlot } from '../../data/cmsDefaults';
+import { RESORT_CONTACT } from '../../data/homepage';
 import { Reveal } from '../home/Reveal';
 
 interface AboutExperienceAndPlaceProps {
@@ -11,6 +13,9 @@ interface AboutExperienceAndPlaceProps {
 export const AboutExperienceAndPlace: React.FC<AboutExperienceAndPlaceProps> = ({
   onNavigate,
 }) => {
+  const { siteMedia, global } = useCms();
+  const exteriorMedia = resolveSiteMediaSlot(siteMedia, 'aboutArchitectureHero');
+  const closingMedia = resolveSiteMediaSlot(siteMedia, 'aboutClosing');
   const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined;
 
   const embedUrl = apiKey
@@ -153,8 +158,8 @@ export const AboutExperienceAndPlace: React.FC<AboutExperienceAndPlaceProps> = (
             <Reveal className="flex flex-col border border-[#173D32]/12 bg-[#FFFFFF] lg:col-span-5">
               <div className="aspect-[16/10] w-full overflow-hidden bg-[#173D32]/8">
                 <img
-                  src={RESORT_MEDIA.heroSanctuary.src}
-                  alt={RESORT_MEDIA.heroSanctuary.alt}
+                  src={exteriorMedia.src}
+                  alt={exteriorMedia.alt}
                   referrerPolicy="no-referrer"
                   loading="lazy"
                   className="h-full w-full object-cover"
@@ -171,10 +176,10 @@ export const AboutExperienceAndPlace: React.FC<AboutExperienceAndPlaceProps> = (
                     />
                     <div>
                       <p className="font-serif text-[19px] font-normal text-[#10291F]">
-                        {RESORT_CONTACT.brandName}
+                        {global.siteName || RESORT_CONTACT.brandName}
                       </p>
                       <p className="mt-1 font-[family-name:var(--font-body)] text-[14px] leading-[1.7] text-[#292B28]/78">
-                        {RESORT_CONTACT.fullAddress}.
+                        {global.fullAddress || RESORT_CONTACT.fullAddress}.
                       </p>
                     </div>
                   </div>
@@ -186,10 +191,10 @@ export const AboutExperienceAndPlace: React.FC<AboutExperienceAndPlaceProps> = (
                       aria-hidden="true"
                     />
                     <a
-                      href={RESORT_CONTACT.phoneHref}
+                      href={global.phoneHref || RESORT_CONTACT.phoneHref}
                       className="font-[family-name:var(--font-body)] text-[15px] font-medium tabular-nums text-[#10291F] transition-colors duration-200 hover:text-[#A88A36]"
                     >
-                      {RESORT_CONTACT.phoneDisplay}
+                      {global.phoneDisplay || RESORT_CONTACT.phoneDisplay}
                     </a>
                   </div>
                 </div>
@@ -277,8 +282,8 @@ export const AboutExperienceAndPlace: React.FC<AboutExperienceAndPlaceProps> = (
       >
         <div aria-hidden="true" className="absolute inset-0">
           <img
-            src={RESORT_MEDIA.celebrationLawn.src}
-            alt={RESORT_MEDIA.celebrationLawn.alt}
+            src={closingMedia.src}
+            alt={closingMedia.alt}
             referrerPolicy="no-referrer"
             loading="lazy"
             className="h-full w-full object-cover object-center"

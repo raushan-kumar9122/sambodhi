@@ -20,6 +20,7 @@ import {
   NavigationSettings,
   PageSectionBlock,
   SectionType,
+  SiteMediaSettings,
   ThemeDesignSettings,
 } from '../types/cms';
 
@@ -234,6 +235,289 @@ export const DEFAULT_SEO_SETTINGS: GlobalSeoSettings = {
   structuredDataHotelName: 'Sambodhi Retreat',
   structuredDataPriceRange: 'Luxury Boutique Resort',
 };
+
+export const DEFAULT_SITE_MEDIA: SiteMediaSettings = {
+  homeHero: {
+    url: heroSanctuaryImg,
+    alt: 'Serene boutique nature resort pool reflecting tropical palms at golden hour',
+  },
+  homeDiscover: {
+    url: cottageSuiteImg,
+    alt: 'Warm timber and stone resort cottage veranda surrounded by lush garden foliage',
+  },
+  homeDining: {
+    url: fineDiningImg,
+    alt: 'Warm timber dining pavilion lit by brass lanterns overlooking lush resort gardens',
+  },
+  homeClosingCta: {
+    url: celebrationLawnImg,
+    alt: 'Twilight outdoor resort celebration lawn illuminated with warm canopy lanterns',
+  },
+  aboutHero: {
+    url: heroSanctuaryImg,
+    alt: 'Sambodhi Retreat sanctuary grounds surrounded by calm foliage',
+  },
+  aboutStory: {
+    url: cottageSuiteImg,
+    alt: 'Sambodhi Retreat cottage veranda in quiet morning light',
+  },
+  aboutHeritage: {
+    url: celebrationLawnImg,
+    alt: 'Sambodhi Retreat outdoor sanctuary lawns at twilight',
+  },
+  aboutVision: {
+    url: splashPoolImg,
+    alt: 'Secluded plunge splash pool framed by greenery',
+  },
+  aboutMission: {
+    url: natureTrailsImg,
+    alt: 'Shaded botanical pathway across Sambodhi Retreat',
+  },
+  aboutArchitectureHero: {
+    url: heroSanctuaryImg,
+    alt: 'Architectural pavilions and pool reflections at Sambodhi Retreat',
+  },
+  aboutArchitectureSplit: {
+    url: cottageSuiteImg,
+    alt: 'Natural wood and stone resort cottage veranda',
+  },
+  aboutLandscapeMain: {
+    url: natureTrailsImg,
+    alt: 'Garden pathways and tree canopy across Sambodhi Retreat',
+  },
+  aboutLandscapePool: {
+    url: splashPoolImg,
+    alt: 'Tranquil splash pool surrounded by lush greenery',
+  },
+  aboutClosing: {
+    url: heroSanctuaryImg,
+    alt: 'Sambodhi Retreat estate at golden hour',
+  },
+  overviewHero: {
+    url: heroSanctuaryImg,
+    alt: 'Sambodhi Retreat resort grounds and pool view',
+  },
+  overviewArrival: {
+    url: cottageSuiteImg,
+    alt: 'Welcoming cottage veranda and entrance greenery at Sambodhi Retreat',
+  },
+  overviewGroundsMain: {
+    url: natureTrailsImg,
+    alt: 'Manicured garden pathway at Sambodhi Retreat',
+  },
+  overviewGroundsArch: {
+    url: heroSanctuaryImg,
+    alt: 'Resort pavilions and reflection pool at Sambodhi Retreat',
+  },
+  overviewGroundsCorner: {
+    url: splashPoolImg,
+    alt: 'Secluded relaxation corner and splash pool',
+  },
+  overviewClosing: {
+    url: celebrationLawnImg,
+    alt: 'Evening resort grounds at Sambodhi Retreat',
+  },
+};
+
+export const WEBSITE_PHOTO_SLOT_CATALOG: {
+  key: keyof SiteMediaSettings;
+  pageLabel: string;
+  label: string;
+  description: string;
+}[] = [
+  {
+    key: 'homeHero',
+    pageLabel: 'Homepage',
+    label: 'Homepage Hero Background',
+    description: 'Full-screen top banner photo visitors see first on the Homepage.',
+  },
+  {
+    key: 'homeDiscover',
+    pageLabel: 'Homepage',
+    label: 'Discover Sambodhi Portrait',
+    description: 'Large vertical editorial photograph beside the "Discover Sambodhi Retreat" introduction.',
+  },
+  {
+    key: 'homeDining',
+    pageLabel: 'Homepage',
+    label: 'Dining Pavilion Showcase',
+    description: 'Featured dining photograph on the Homepage Culinary Table section.',
+  },
+  {
+    key: 'homeClosingCta',
+    pageLabel: 'Homepage',
+    label: 'Homepage Bottom Reservation Banner',
+    description: 'Atmospheric twilight backdrop behind the closing "Reserve Your Stay" banner.',
+  },
+  {
+    key: 'aboutHero',
+    pageLabel: 'About / Our Story',
+    label: 'About Page Hero Banner',
+    description: 'Full-width hero background on /about#our-story.',
+  },
+  {
+    key: 'aboutStory',
+    pageLabel: 'About / Our Story',
+    label: 'Our Story Editorial Photo',
+    description: 'Portrait photo beside "The Beginning of Sambodhi Retreat".',
+  },
+  {
+    key: 'aboutHeritage',
+    pageLabel: 'About / Our Story',
+    label: 'Heritage Sanctuary Photo',
+    description: 'Image beside "Rooted in the Serenity of Dhanbad".',
+  },
+  {
+    key: 'aboutVision',
+    pageLabel: 'About / Our Story',
+    label: 'Vision Narrative Photo',
+    description: 'Card photograph for "Our Vision" on the About page.',
+  },
+  {
+    key: 'aboutMission',
+    pageLabel: 'About / Our Story',
+    label: 'Mission Narrative Photo',
+    description: 'Card photograph for "Our Mission" on the About page.',
+  },
+  {
+    key: 'aboutArchitectureHero',
+    pageLabel: 'About / Architecture',
+    label: 'Architectural Full-Width Hero',
+    description: 'Wide architectural photography panel in #about-sambodhi.',
+  },
+  {
+    key: 'aboutArchitectureSplit',
+    pageLabel: 'About / Architecture',
+    label: 'Designed with Surroundings Split Photo',
+    description: 'Large architectural photograph next to "Designed to Feel at One with the Surroundings".',
+  },
+  {
+    key: 'aboutLandscapeMain',
+    pageLabel: 'About / Architecture',
+    label: 'Landscape Grounds Wide Photo',
+    description: 'Primary landscape photo in "Surrounded by Calm & Greenery".',
+  },
+  {
+    key: 'aboutLandscapePool',
+    pageLabel: 'About / Architecture',
+    label: 'Landscape Pool Detail Photo',
+    description: 'Secondary inset photo in "Surrounded by Calm & Greenery".',
+  },
+  {
+    key: 'aboutClosing',
+    pageLabel: 'About / Our Story',
+    label: 'About Page Closing Banner',
+    description: 'Full-width closing invitation background at the bottom of /about.',
+  },
+  {
+    key: 'overviewHero',
+    pageLabel: 'Resort Overview',
+    label: 'Resort Overview Hero Banner',
+    description: 'Full-width hero photograph on /about/resort-overview.',
+  },
+  {
+    key: 'overviewArrival',
+    pageLabel: 'Resort Overview',
+    label: 'Your Arrival Portrait',
+    description: 'Vertical photograph beside "Every Journey Begins with a Welcome".',
+  },
+  {
+    key: 'overviewGroundsMain',
+    pageLabel: 'Resort Overview',
+    label: 'Grounds Story Main Photo',
+    description: 'Large ground-view photo in "Spaces Designed for Peace & Comfort".',
+  },
+  {
+    key: 'overviewGroundsArch',
+    pageLabel: 'Resort Overview',
+    label: 'Grounds Story Architecture Photo',
+    description: 'Upper right architectural frame in Resort Grounds.',
+  },
+  {
+    key: 'overviewGroundsCorner',
+    pageLabel: 'Resort Overview',
+    label: 'Grounds Story Water Corner Photo',
+    description: 'Lower right splash pool corner frame in Resort Grounds.',
+  },
+  {
+    key: 'overviewClosing',
+    pageLabel: 'Resort Overview',
+    label: 'Resort Overview Closing Banner',
+    description: 'Full-width bottom invitation background on /about/resort-overview.',
+  },
+];
+
+export const BUNDLED_RESORT_GALLERY_DEFAULTS: {
+  label: string;
+  url: string;
+  alt: string;
+}[] = [
+  {
+    label: 'Sanctuary Grounds at Golden Hour',
+    url: heroSanctuaryImg,
+    alt: 'Serene boutique nature resort pool reflecting tropical palms at golden hour',
+  },
+  {
+    label: 'Cottage Veranda & Foliage',
+    url: cottageSuiteImg,
+    alt: 'Warm timber and stone resort cottage veranda surrounded by lush garden foliage',
+  },
+  {
+    label: 'Private Splash Pool Deck',
+    url: splashPoolImg,
+    alt: 'Secluded private plunge splash pool framed by natural stone decking and greenery',
+  },
+  {
+    label: 'Culinary Dining Pavilion',
+    url: fineDiningImg,
+    alt: 'Warm timber dining pavilion lit by brass lanterns overlooking resort gardens',
+  },
+  {
+    label: 'Twilight Celebration Lawn',
+    url: celebrationLawnImg,
+    alt: 'Twilight outdoor resort celebration lawn illuminated with warm canopy lanterns',
+  },
+  {
+    label: 'Shaded Botanical Trails',
+    url: natureTrailsImg,
+    alt: 'Shaded stone pathway winding through lush palm gardens in soft morning light',
+  },
+];
+
+const DEFAULT_MOOD_IMAGE_URLS = new Set<string>([
+  heroSanctuaryImg,
+  cottageSuiteImg,
+  splashPoolImg,
+  fineDiningImg,
+  celebrationLawnImg,
+  natureTrailsImg,
+]);
+
+export function isDefaultMoodAsset(url?: string | null): boolean {
+  if (!url) return true;
+  if (DEFAULT_MOOD_IMAGE_URLS.has(url)) return true;
+  return url.includes('/src/assets/images/sambodhi_');
+}
+
+export function resolveSiteMediaSlot(
+  siteMedia: SiteMediaSettings,
+  key: keyof SiteMediaSettings,
+  fallbackOverrideUrl?: string | null,
+): { src: string; alt: string; isIllustrative: boolean } {
+  const slot = siteMedia[key];
+  const fallback = DEFAULT_SITE_MEDIA[key];
+  const src =
+    slot?.url && !isDefaultMoodAsset(slot.url)
+      ? slot.url
+      : fallbackOverrideUrl && !isDefaultMoodAsset(fallbackOverrideUrl)
+        ? fallbackOverrideUrl
+        : slot?.url || fallbackOverrideUrl || fallback.url;
+  return {
+    src,
+    alt: slot?.alt?.trim() || fallback.alt,
+    isIllustrative: isDefaultMoodAsset(src),
+  };
+}
 
 export const SECTION_TEMPLATE_CATALOG: {
   type: SectionType;

@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
-import { RESORT_MEDIA } from '../../data/homepage';
+import { useCms } from '../../context/CmsContext';
+import { resolveSiteMediaSlot } from '../../data/cmsDefaults';
 import { Reveal } from './Reveal';
 
 interface DiningSectionProps {
@@ -8,6 +9,9 @@ interface DiningSectionProps {
 }
 
 export const DiningSection: React.FC<DiningSectionProps> = ({ onNavigate }) => {
+  const { siteMedia } = useCms();
+  const diningMedia = resolveSiteMediaSlot(siteMedia, 'homeDining');
+
   return (
     <section
       id="dining-showcase"
@@ -20,8 +24,8 @@ export const DiningSection: React.FC<DiningSectionProps> = ({ onNavigate }) => {
           <Reveal className="lg:col-span-6">
             <div className="group relative h-full min-h-[360px] overflow-hidden border border-[#A88A36]/28 bg-[#173D32] lg:min-h-[560px]">
               <img
-                src={RESORT_MEDIA.fineDining.src}
-                alt={RESORT_MEDIA.fineDining.alt}
+                src={diningMedia.src}
+                alt={diningMedia.alt}
                 referrerPolicy="no-referrer"
                 loading="lazy"
                 className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]"

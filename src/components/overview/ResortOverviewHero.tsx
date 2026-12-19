@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowDown } from 'lucide-react';
-import { RESORT_MEDIA } from '../../data/homepage';
+import { useCms } from '../../context/CmsContext';
+import { resolveSiteMediaSlot } from '../../data/cmsDefaults';
 
 interface ResortOverviewHeroProps {
   onNavigate: (href: string) => void;
@@ -9,8 +10,12 @@ interface ResortOverviewHeroProps {
 export const ResortOverviewHero: React.FC<ResortOverviewHeroProps> = ({
   onNavigate,
 }) => {
+  const { siteMedia, getPageBySlug } = useCms();
   const [parallaxOffset, setParallaxOffset] = useState(0);
   const [isLoaded, setIsLoaded] = useState(false);
+
+  const overviewPage = getPageBySlug('/about/resort-overview');
+  const heroMedia = resolveSiteMediaSlot(siteMedia, 'overviewHero', overviewPage?.heroImage);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => setIsLoaded(true));
@@ -55,8 +60,8 @@ export const ResortOverviewHero: React.FC<ResortOverviewHeroProps> = ({
       {/* Background Resort Landscape with Gentle Parallax */}
       <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
         <img
-          src={RESORT_MEDIA.heroSanctuary.src}
-          alt={RESORT_MEDIA.heroSanctuary.alt}
+          src={heroMedia.src}
+          alt={heroMedia.alt}
           referrerPolicy="no-referrer"
           fetchPriority="high"
           style={{
@@ -156,7 +161,7 @@ export const ResortOverviewHero: React.FC<ResortOverviewHeroProps> = ({
         </div>
       </div>
 
-      {RESORT_MEDIA.heroSanctuary.isIllustrativeMood ? (
+      {heroMedia.isIllustrative ? (
         <span className="pointer-events-none absolute bottom-4 right-5 z-10 hidden text-[10px] tracking-[0.06em] text-[#F8F6EF]/48 sm:inline">
           Illustrative sanctuary mood · Awaiting property photography
         </span>

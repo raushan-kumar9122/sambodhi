@@ -14,26 +14,78 @@ import {
   OVERVIEW_GALLERY_ITEMS,
   OverviewGalleryCategory,
 } from '../../data/resortOverview';
-import { RESORT_CONTACT, RESORT_MEDIA } from '../../data/homepage';
+import { useCms } from '../../context/CmsContext';
+import { isDefaultMoodAsset, resolveSiteMediaSlot } from '../../data/cmsDefaults';
+import { RESORT_CONTACT } from '../../data/homepage';
+import { isSafePublicUrl } from '../../lib/firebase';
 import { Reveal } from '../home/Reveal';
 
 interface ResortOverviewGalleryAndLocationProps {
   onNavigate: (href: string) => void;
 }
 
+const ASPECT_CYCLE = [
+  'aspect-[16/10]',
+  'aspect-[3/4]',
+  'aspect-[4/3]',
+  'aspect-[4/5]',
+  'aspect-[4/3]',
+  'aspect-[16/10]',
+];
+
 export const ResortOverviewGalleryAndLocation: React.FC<
   ResortOverviewGalleryAndLocationProps
 > = ({ onNavigate }) => {
-  const [selectedCategory, setSelectedCategory] =
-    useState<OverviewGalleryCategory>('All');
+  const { siteMedia, gallery, global } = useCms();
+  const closingMedia = resolveSiteMediaSlot(siteMedia, 'overviewClosing');
+  const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
+  const customLiveImages = gallery.filter(
+    (item) =>
+      item.mediaType !== 'video' &&
+      Boolean(item.url) &&
+      isSafePublicUrl(item.url) &&
+      !isDefaultMoodAsset(item.url),
+  );
+
+  const useLiveGallery = customLiveImages.length > 0;
+
+  const normalizedItems = useLiveGallery
+    ? customLiveImages.map((item, idx) => ({
+        id: item.id,
+        title: item.title,
+        category: item.category || 'Resort Grounds',
+        aspectClass: ASPECT_CYCLE[idx % ASPECT_CYCLE.length],
+        media: {
+          src: item.url,
+          alt: item.altText || item.title,
+          isIllustrativeMood: isDefaultMoodAsset(item.url),
+        },
+      }))
+    : OVERVIEW_GALLERY_ITEMS;
+
+  const filterCategories: string[] = useLiveGallery
+    ? [
+        'All',
+        ...Array.from(
+          new Set(normalizedItems.map((item) => item.category).filter(Boolean)),
+        ),
+      ]
+    : OVERVIEW_GALLERY_CATEGORIES;
+
+  const activeCategory = filterCategories.includes(selectedCategory)
+    ? selectedCategory
+    : 'All';
+
   const visibleItems =
-    selectedCategory === 'All'
-      ? OVERVIEW_GALLERY_ITEMS
-      : OVERVIEW_GALLERY_ITEMS.filter(
-          (item) => item.category === selectedCategory,
-        );
+    activeCategory === 'All'
+      ? normalizedItems
+      : normalizedItems.filter((item) => item.category === activeCategory);
+
+  const hasMoodPreview = visibleItems.some(
+    (item) => item.media.isIllustrativeMood,
+  );
 
   const activeLightboxItem =
     lightboxIndex !== null ? visibleItems[lightboxIndex] ?? null : null;
@@ -105,8 +157,8 @@ export const ResortOverviewGalleryAndLocation: React.FC<
               aria-label="Filter resort overview gallery"
               className="flex flex-wrap items-center gap-1.5"
             >
-              {OVERVIEW_GALLERY_CATEGORIES.map((category) => {
-                const isSelected = selectedCategory === category;
+              {filterCategories.map((category) => {
+                const isSelected = activeCategory === category;
                 return (
                   <button
                     key={category}
@@ -170,9 +222,11 @@ export const ResortOverviewGalleryAndLocation: React.FC<
             ))}
           </div>
 
-          <p className="mt-8 text-center text-[12px] text-[#292B28]/55">
-            Illustrative hospitality mood previews displayed until official Sambodhi Retreat photography is uploaded.
-          </p>
+          {hasMoodPreview ? (
+            <p className="mt-8 text-center text-[12px] text-[#292B28]/55">
+              Illustrative hospitality mood previews displayed until official Sambodhi Retreat photography is uploaded.
+            </p>
+          ) : null}
         </div>
       </section>
 
@@ -207,10 +261,10 @@ export const ResortOverviewGalleryAndLocation: React.FC<
                     />
                     <div>
                       <p className="font-serif text-[19px] font-normal text-[#10291F]">
-                        {RESORT_CONTACT.brandName}
+                        {global.siteName || RESORT_CONTACT.brandName}
                       </p>
                       <p className="mt-1 font-[family-name:var(--font-body)] text-[14.5px] leading-[1.7] text-[#292B28]/78">
-                        {RESORT_CONTACT.fullAddress}.
+                        {global.fullAddress || RESORT_CONTACT.fullAddress}.
                       </p>
                     </div>
                   </div>
@@ -226,10 +280,10 @@ export const ResortOverviewGalleryAndLocation: React.FC<
                         Direct Telephone
                       </p>
                       <a
-                        href={RESORT_CONTACT.phoneHref}
+                        href={global.phoneHref || RESORT_CONTACT.phoneHref}
                         className="mt-0.5 inline-block font-[family-name:var(--font-body)] text-[15.5px] font-medium tabular-nums text-[#10291F] transition-colors duration-200 hover:text-[#A88A36]"
                       >
-                        {RESORT_CONTACT.phoneDisplay}
+                        {global.phoneDisplay || RESORT_CONTACT.phoneDisplay}
                       </a>
                     </div>
                   </div>
@@ -257,7 +311,7 @@ export const ResortOverviewGalleryAndLocation: React.FC<
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <a
-                    href={RESORT_CONTACT.phoneHref}
+                    href={global.phoneHref || RESORT_CONTACT.phoneHref}
                     className="inline-flex min-h-[46px] items-center justify-center gap-2 border border-[#173D32]/25 bg-[#FFFFFF] px-4 py-2.5 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#173D32] whitespace-nowrap transition-colors duration-200 hover:border-[#173D32] hover:bg-[#173D32] hover:text-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A88A36]"
                   >
                     <Phone
@@ -331,8 +385,8 @@ export const ResortOverviewGalleryAndLocation: React.FC<
       >
         <div aria-hidden="true" className="absolute inset-0">
           <img
-            src={RESORT_MEDIA.natureTrails.src}
-            alt={RESORT_MEDIA.natureTrails.alt}
+            src={closingMedia.src}
+            alt={closingMedia.alt}
             referrerPolicy="no-referrer"
             loading="lazy"
             className="h-full w-full object-cover object-center"

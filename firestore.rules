@@ -135,7 +135,12 @@ service cloud.firestore {
     // =====================================================================
     function isValidAdminUser(data, docUid) {
       return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'active', 'permissions', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['uid', 'userId', 'email', 'displayName', 'role', 'active', 'permissions', 'createdAt', 'updatedAt', 'lastLoginAt']) &&
+        data.keys().hasOnly([
+          'uid', 'userId', 'email', 'displayName', 'role', 'active', 'permissions',
+          'createdAt', 'updatedAt', 'lastLoginAt',
+          'notificationEmail', 'securityAlertsEnabled', 'sessionsInvalidatedAt',
+          'knownDevices', 'userIdUpdatedAt'
+        ]) &&
         data.uid == docUid &&
         isValidString(data.uid, 1, 128) &&
         (!('userId' in data) || isValidString(data.userId, 0, 64)) &&
@@ -146,7 +151,12 @@ service cloud.firestore {
         isValidPermissionsMap(data.permissions) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp &&
-        (!('lastLoginAt' in data) || data.lastLoginAt is timestamp);
+        (!('lastLoginAt' in data) || data.lastLoginAt is timestamp) &&
+        (!('notificationEmail' in data) || isValidString(data.notificationEmail, 0, 200)) &&
+        (!('securityAlertsEnabled' in data) || data.securityAlertsEnabled is bool) &&
+        (!('sessionsInvalidatedAt' in data) || data.sessionsInvalidatedAt is timestamp) &&
+        (!('knownDevices' in data) || isValidStringList(data.knownDevices, 20)) &&
+        (!('userIdUpdatedAt' in data) || data.userIdUpdatedAt is timestamp);
     }
 
     function isValidAdminInvite(data) {
@@ -463,6 +473,81 @@ service cloud.firestore {
         data.createdAt == request.time;
     }
 
+    function isValidAdminSession(data, docSessionId) {
+      return data.keys().hasAll([
+          'uid', 'sessionId', 'deviceLabel', 'browser', 'os', 'ipAddress',
+          'userAgent', 'rememberMe', 'active', 'createdAt', 'lastActiveAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'sessionId', 'deviceLabel', 'browser', 'os', 'ipAddress',
+          'userAgent', 'rememberMe', 'active', 'createdAt', 'lastActiveAt', 'revokedAt'
+        ]) &&
+        data.sessionId == docSessionId &&
+        isValidString(data.uid, 1, 128) &&
+        isValidString(data.sessionId, 1, 128) &&
+        isValidString(data.deviceLabel, 0, 160) &&
+        isValidString(data.browser, 0, 80) &&
+        isValidString(data.os, 0, 80) &&
+        isValidString(data.ipAddress, 0, 80) &&
+        isValidString(data.userAgent, 0, 400) &&
+        data.rememberMe is bool &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.lastActiveAt is timestamp &&
+        (!('revokedAt' in data) || data.revokedAt is timestamp);
+    }
+
+    function isValidSecurityEventType(evt) {
+      return evt in [
+        'LOGIN_SUCCESS',
+        'NEW_DEVICE_LOGIN',
+        'FAILED_LOGIN',
+        'USER_ID_CHANGED',
+        'PASSWORD_CHANGED',
+        'FORGOT_PASSWORD',
+        'PASSWORD_RESET_SUCCESS',
+        'ADMIN_ACCOUNT_CREATED',
+        'SECURITY_SETTINGS_CHANGED',
+        'SESSION_TERMINATED'
+      ];
+    }
+
+    function isValidSecurityLog(data) {
+      return data.keys().hasAll([
+          'actorUid', 'actorEmail', 'actorUserId', 'actorRole', 'eventType',
+          'severity', 'summary', 'ipAddress', 'deviceLabel', 'browser', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'actorUid', 'actorEmail', 'actorUserId', 'actorRole', 'eventType',
+          'severity', 'summary', 'ipAddress', 'deviceLabel', 'browser', 'createdAt'
+        ]) &&
+        data.actorUid == request.auth.uid &&
+        isValidString(data.actorEmail, 0, 200) &&
+        isValidString(data.actorUserId, 0, 64) &&
+        isValidString(data.actorRole, 1, 40) &&
+        isValidSecurityEventType(data.eventType) &&
+        data.severity in ['info', 'warning', 'critical'] &&
+        isValidString(data.summary, 1, 500) &&
+        isValidString(data.ipAddress, 0, 80) &&
+        isValidString(data.deviceLabel, 0, 160) &&
+        isValidString(data.browser, 0, 80) &&
+        data.createdAt == request.time;
+    }
+
+    function isValidAdminUserAlias(data) {
+      return data.keys().hasAll(['uid', 'userId', 'isInternalId', 'loginHandle', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'userId', 'isInternalId', 'loginHandle', 'updatedAt']) &&
+        isValidString(data.uid, 1, 128) &&
+        isValidString(data.userId, 3, 64) &&
+        data.isInternalId is bool &&
+        isValidString(data.loginHandle, 0, 200) &&
+        (
+          (data.isInternalId == true && data.loginHandle.matches('^[a-z0-9._-]+@staff\\.sambodhiretreat\\.internal$')) ||
+          (data.isInternalId == false && data.loginHandle == '')
+        ) &&
+        data.updatedAt is timestamp;
+    }
+
     // =====================================================================
     // 1. ADMIN USERS & INVITES (PII & RBAC)
     // =====================================================================
@@ -486,8 +571,16 @@ service cloud.firestore {
         incoming().uid == existing().uid &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time && (
-          (isSuperAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['userId', 'displayName', 'email', 'role', 'active', 'permissions', 'updatedAt', 'lastLoginAt'])) ||
-          (request.auth.uid == uid && incoming().diff(existing()).affectedKeys().hasOnly(['lastLoginAt', 'updatedAt']))
+          (isSuperAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'userId', 'displayName', 'email', 'role', 'active', 'permissions',
+            'notificationEmail', 'securityAlertsEnabled', 'sessionsInvalidatedAt',
+            'knownDevices', 'userIdUpdatedAt', 'updatedAt', 'lastLoginAt'
+          ])) ||
+          (request.auth.uid == uid && incoming().diff(existing()).affectedKeys().hasOnly([
+            'userId', 'notificationEmail', 'securityAlertsEnabled',
+            'sessionsInvalidatedAt', 'knownDevices', 'userIdUpdatedAt',
+            'lastLoginAt', 'updatedAt'
+          ]))
         );
 
       allow delete: if isSignedIn() && isValidId(uid) && isSuperAdmin() && request.auth.uid != uid;
@@ -922,6 +1015,94 @@ service cloud.firestore {
 
       allow update: if false;
       allow delete: if false;
+    }
+
+    // =====================================================================
+    // 14. ADMIN SESSIONS (OWNER & SUPER ADMIN ONLY)
+    // =====================================================================
+    match /adminSessions/{sessionId} {
+      allow get: if isSignedIn() && isValidId(sessionId) && (
+        (resource != null && resource.data.uid == request.auth.uid) ||
+        isSuperAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.uid == request.auth.uid ||
+        isSuperAdmin()
+      );
+
+      allow create: if isSignedIn() &&
+        isValidId(sessionId) &&
+        isActiveStaff() &&
+        isValidAdminSession(incoming(), sessionId) &&
+        incoming().uid == request.auth.uid &&
+        incoming().active == true &&
+        incoming().createdAt == request.time &&
+        incoming().lastActiveAt == request.time;
+
+      allow update: if isSignedIn() &&
+        isValidId(sessionId) &&
+        isValidAdminSession(incoming(), sessionId) &&
+        incoming().uid == existing().uid &&
+        incoming().sessionId == existing().sessionId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().lastActiveAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['active', 'lastActiveAt', 'revokedAt']) &&
+        (existing().uid == request.auth.uid || isSuperAdmin());
+
+      allow delete: if isSignedIn() && isValidId(sessionId) && (
+        existing().uid == request.auth.uid || isSuperAdmin()
+      );
+    }
+
+    // =====================================================================
+    // 15. SECURITY LOGS (APPEND-ONLY AUDIT TRAIL)
+    // =====================================================================
+    match /securityLogs/{logId} {
+      allow get: if isSignedIn() && isValidId(logId) && (
+        (resource != null && resource.data.actorUid == request.auth.uid) ||
+        isAdmin() ||
+        hasPermission('logs')
+      );
+      allow list: if isSignedIn() && (
+        resource.data.actorUid == request.auth.uid ||
+        isAdmin() ||
+        hasPermission('logs')
+      );
+
+      allow create: if isSignedIn() &&
+        isValidId(logId) &&
+        isActiveStaff() &&
+        isValidSecurityLog(incoming());
+
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // =====================================================================
+    // 16. ADMIN USER ALIASES (SINGLE-KEY LOOKUP, NO ENUMERATION)
+    // =====================================================================
+    match /adminUserAliases/{aliasKey} {
+      allow get: if isValidId(aliasKey);
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+        isValidId(aliasKey) &&
+        isActiveStaff() &&
+        isValidAdminUserAlias(incoming()) &&
+        incoming().updatedAt == request.time &&
+        (incoming().uid == request.auth.uid || isSuperAdmin());
+
+      allow update: if isSignedIn() &&
+        isValidId(aliasKey) &&
+        isActiveStaff() &&
+        isValidAdminUserAlias(incoming()) &&
+        incoming().updatedAt == request.time &&
+        ((existing().uid == request.auth.uid && incoming().uid == request.auth.uid) || isSuperAdmin());
+
+      allow delete: if isSignedIn() &&
+        isValidId(aliasKey) &&
+        isActiveStaff() &&
+        (existing().uid == request.auth.uid || isSuperAdmin());
     }
   }
 }

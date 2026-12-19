@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
-import { RESORT_MEDIA } from '../../data/homepage';
+import { useCms } from '../../context/CmsContext';
+import { resolveSiteMediaSlot } from '../../data/cmsDefaults';
 import { Reveal } from './Reveal';
 
 interface ClosingCtaSectionProps {
@@ -10,6 +11,9 @@ interface ClosingCtaSectionProps {
 export const ClosingCtaSection: React.FC<ClosingCtaSectionProps> = ({
   onNavigate,
 }) => {
+  const { siteMedia } = useCms();
+  const closingMedia = resolveSiteMediaSlot(siteMedia, 'homeClosingCta');
+
   return (
     <section
       aria-labelledby="closing-cta-heading"
@@ -18,8 +22,8 @@ export const ClosingCtaSection: React.FC<ClosingCtaSectionProps> = ({
       {/* Background Resort Atmosphere */}
       <div aria-hidden="true" className="absolute inset-0">
         <img
-          src={RESORT_MEDIA.natureTrails.src}
-          alt={RESORT_MEDIA.natureTrails.alt}
+          src={closingMedia.src}
+          alt={closingMedia.alt}
           referrerPolicy="no-referrer"
           loading="lazy"
           className="h-full w-full object-cover object-center"

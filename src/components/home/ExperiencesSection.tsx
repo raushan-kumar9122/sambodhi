@@ -1,15 +1,53 @@
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
+import { useCms } from '../../context/CmsContext';
 import { EXPERIENCE_CATEGORIES } from '../../data/homepage';
+import { isSafePublicUrl } from '../../lib/firebase';
 import { Reveal } from './Reveal';
 
 interface ExperiencesSectionProps {
   onNavigate: (href: string) => void;
 }
 
+const BENTO_SPANS = [
+  'lg:col-span-7',
+  'lg:col-span-5',
+  'lg:col-span-4',
+  'lg:col-span-4',
+  'lg:col-span-4',
+];
+
 export const ExperiencesSection: React.FC<ExperiencesSectionProps> = ({
   onNavigate,
 }) => {
+  const { experiences } = useCms();
+
+  const displayExperiences =
+    experiences.length > 0
+      ? experiences.slice(0, 5).map((exp, idx) => {
+          const fallback =
+            EXPERIENCE_CATEGORIES.find(
+              (c) => c.id === exp.slug || c.title.toLowerCase() === exp.name.toLowerCase(),
+            ) ?? EXPERIENCE_CATEGORIES[idx % EXPERIENCE_CATEGORIES.length];
+          const src =
+            exp.featuredImage && isSafePublicUrl(exp.featuredImage)
+              ? exp.featuredImage
+              : fallback.media.src;
+          return {
+            id: exp.id,
+            title: exp.name,
+            eyebrow: exp.category || fallback.eyebrow,
+            description: exp.tagline || exp.description || fallback.description,
+            href: `/experiences#${exp.slug || fallback.id}`,
+            featuredSpan: BENTO_SPANS[idx % BENTO_SPANS.length],
+            media: {
+              src,
+              alt: `${exp.name} — Sambodhi Retreat`,
+            },
+          };
+        })
+      : EXPERIENCE_CATEGORIES;
+
   return (
     <section
       id="experiences-showcase"
@@ -52,7 +90,7 @@ export const ExperiencesSection: React.FC<ExperiencesSectionProps> = ({
 
         {/* Asymmetric Editorial Bento Grid */}
         <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-12 lg:gap-7">
-          {EXPERIENCE_CATEGORIES.map((item, idx) => {
+          {displayExperiences.map((item, idx) => {
             const isTopRow = idx < 2;
 
             return (

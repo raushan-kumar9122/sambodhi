@@ -1,14 +1,26 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, ChevronDown } from 'lucide-react';
-import { RESORT_MEDIA } from '../../data/homepage';
+import { useCms } from '../../context/CmsContext';
+import { DEFAULT_SITE_MEDIA, isDefaultMoodAsset } from '../../data/cmsDefaults';
 
 interface HeroSectionProps {
   onNavigate: (href: string) => void;
 }
 
 export const HeroSection: React.FC<HeroSectionProps> = ({ onNavigate }) => {
+  const { siteMedia, getPageBySlug } = useCms();
   const [parallaxOffset, setParallaxOffset] = useState(0);
   const [isLoaded, setIsLoaded] = useState(false);
+
+  const homePage = getPageBySlug('/');
+  const heroSrc =
+    siteMedia.homeHero?.url && !isDefaultMoodAsset(siteMedia.homeHero.url)
+      ? siteMedia.homeHero.url
+      : homePage?.heroImage && !isDefaultMoodAsset(homePage.heroImage)
+        ? homePage.heroImage
+        : siteMedia.homeHero?.url || homePage?.heroImage || DEFAULT_SITE_MEDIA.homeHero.url;
+  const heroAlt = siteMedia.homeHero?.alt || DEFAULT_SITE_MEDIA.homeHero.alt;
+  const isIllustrative = isDefaultMoodAsset(heroSrc);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => setIsLoaded(true));
@@ -56,8 +68,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onNavigate }) => {
         className="absolute inset-0 overflow-hidden"
       >
         <img
-          src={RESORT_MEDIA.heroSanctuary.src}
-          alt={RESORT_MEDIA.heroSanctuary.alt}
+          src={heroSrc}
+          alt={heroAlt}
           referrerPolicy="no-referrer"
           fetchPriority="high"
           style={{
@@ -145,7 +157,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onNavigate }) => {
       </button>
 
       {/* Discreet Illustrative Photography Attribution Notice */}
-      {RESORT_MEDIA.heroSanctuary.isIllustrativeMood ? (
+      {isIllustrative ? (
         <span className="pointer-events-none absolute bottom-4 right-5 z-10 hidden text-[10px] tracking-[0.06em] text-[#F8F6EF]/48 sm:inline">
           Illustrative sanctuary mood · Awaiting property photography
         </span>

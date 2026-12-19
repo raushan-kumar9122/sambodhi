@@ -14,7 +14,12 @@
         "permissions": { "type": "object" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" },
-        "lastLoginAt": { "type": "string", "format": "date-time" }
+        "lastLoginAt": { "type": "string", "format": "date-time" },
+        "notificationEmail": { "type": "string", "maxLength": 200 },
+        "securityAlertsEnabled": { "type": "boolean" },
+        "sessionsInvalidatedAt": { "type": "string", "format": "date-time" },
+        "knownDevices": { "type": "array", "maxItems": 20 },
+        "userIdUpdatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["uid", "email", "displayName", "role", "active", "permissions", "createdAt", "updatedAt"]
     },
@@ -297,6 +302,72 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["actorUid", "actorEmail", "actorRole", "action", "module", "targetId", "summary", "createdAt"]
+    },
+    "AdminSession": {
+      "title": "AdminSession",
+      "description": "Active or revoked administrator login session tracking device, IP, browser, and remember-me mode.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "sessionId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "deviceLabel": { "type": "string", "maxLength": 160 },
+        "browser": { "type": "string", "maxLength": 80 },
+        "os": { "type": "string", "maxLength": 80 },
+        "ipAddress": { "type": "string", "maxLength": 80 },
+        "userAgent": { "type": "string", "maxLength": 400 },
+        "rememberMe": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "lastActiveAt": { "type": "string", "format": "date-time" },
+        "revokedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "sessionId", "deviceLabel", "browser", "os", "ipAddress", "userAgent", "rememberMe", "active", "createdAt", "lastActiveAt"]
+    },
+    "SecurityLog": {
+      "title": "SecurityLog",
+      "description": "Append-only security audit log recording logins, device changes, User ID/password updates, and session revocations.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorEmail": { "type": "string", "maxLength": 200 },
+        "actorUserId": { "type": "string", "maxLength": 64 },
+        "actorRole": { "type": "string", "maxLength": 40 },
+        "eventType": {
+          "type": "string",
+          "enum": [
+            "LOGIN_SUCCESS",
+            "NEW_DEVICE_LOGIN",
+            "FAILED_LOGIN",
+            "USER_ID_CHANGED",
+            "PASSWORD_CHANGED",
+            "FORGOT_PASSWORD",
+            "PASSWORD_RESET_SUCCESS",
+            "ADMIN_ACCOUNT_CREATED",
+            "SECURITY_SETTINGS_CHANGED",
+            "SESSION_TERMINATED"
+          ]
+        },
+        "severity": { "type": "string", "enum": ["info", "warning", "critical"] },
+        "summary": { "type": "string", "maxLength": 500 },
+        "ipAddress": { "type": "string", "maxLength": 80 },
+        "deviceLabel": { "type": "string", "maxLength": 160 },
+        "browser": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorEmail", "actorUserId", "actorRole", "eventType", "severity", "summary", "ipAddress", "deviceLabel", "browser", "createdAt"]
+    },
+    "AdminUserAlias": {
+      "title": "AdminUserAlias",
+      "description": "Single-key User ID lookup mapping custom staff handles to Firebase UIDs without exposing personal emails or allowing listing.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "isInternalId": { "type": "boolean" },
+        "loginHandle": { "type": "string", "maxLength": 200 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "userId", "isInternalId", "loginHandle", "updatedAt"]
     }
   },
   "firestore": {
@@ -359,6 +430,18 @@
     "/activityLogs/{logId}": {
       "schema": { "$ref": "#/entities/ActivityLog" },
       "description": "Immutable admin audit log."
+    },
+    "/adminSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/AdminSession" },
+      "description": "Active and revoked admin session tracking records."
+    },
+    "/securityLogs/{logId}": {
+      "schema": { "$ref": "#/entities/SecurityLog" },
+      "description": "Append-only security event log for admin login history and alerts."
+    },
+    "/adminUserAliases/{aliasKey}": {
+      "schema": { "$ref": "#/entities/AdminUserAlias" },
+      "description": "Non-enumerable lookup map for renamed admin User IDs."
     }
   }
 }

@@ -39,6 +39,11 @@ import {
   updateAdminUserAccount,
 } from '../../services/cmsService';
 import {
+  claimUserIdAlias,
+  logSecurityEvent,
+  sendSecurityEmailNotification,
+} from '../../services/securityService';
+import {
   AdminInviteRecord,
   AdminPermissions,
   AdminRole,
@@ -183,8 +188,8 @@ export const UserManagementModule: React.FC = () => {
       setErrorNotice('User ID must be at least 4 characters (letters, numbers, hyphens, underscores).');
       return;
     }
-    if (trimmedPassword.length < 8) {
-      setErrorNotice('Password must be at least 8 characters long.');
+    if (trimmedPassword.length < 6) {
+      setErrorNotice('Password must be at least 6 characters long.');
       return;
     }
 
@@ -208,9 +213,28 @@ export const UserManagementModule: React.FC = () => {
           permissions,
           actorRole: profile.role,
         });
+        await claimUserIdAlias({
+          uid: created.user.uid,
+          newUserId: cleanId,
+          authEmail,
+        }).catch(() => {});
       } finally {
         await signOut(secondaryAuth);
       }
+
+      void logSecurityEvent({
+        actorRole: profile.role,
+        actorUserId: profile.userId,
+        eventType: 'ADMIN_ACCOUNT_CREATED',
+        severity: 'warning',
+        summary: `New admin account "${cleanId}" created with role ${role}.`,
+      });
+      void sendSecurityEmailNotification({
+        eventType: 'ADMIN_ACCOUNT_CREATED',
+        actorDisplay: profile.userId ? `${profile.displayName} (${profile.userId})` : profile.displayName,
+        recipientEmail: profile.notificationEmail?.trim() || undefined,
+        summary: `A new ${role} administrator account (${cleanId}) was created by ${profile.displayName}. For security, no password is included in this email.`,
+      });
 
       const loginUrl = `${window.location.origin}/admin/login`;
       setCreatedCreds({
@@ -262,6 +286,20 @@ export const UserManagementModule: React.FC = () => {
         permissions,
         active: true,
         actorRole: profile.role,
+      });
+
+      void logSecurityEvent({
+        actorRole: profile.role,
+        actorUserId: profile.userId,
+        eventType: 'ADMIN_ACCOUNT_CREATED',
+        severity: 'warning',
+        summary: `New Google/Email staff invitation authorized (${role}).`,
+      });
+      void sendSecurityEmailNotification({
+        eventType: 'ADMIN_ACCOUNT_CREATED',
+        actorDisplay: profile.userId ? `${profile.displayName} (${profile.userId})` : profile.displayName,
+        recipientEmail: profile.notificationEmail?.trim() || undefined,
+        summary: `A new ${role} staff invitation was authorized by ${profile.displayName}.`,
       });
 
       setInviteEmail('');
@@ -600,10 +638,10 @@ export const UserManagementModule: React.FC = () => {
                     <input
                       type={showPassword ? 'text' : 'password'}
                       required
-                      minLength={8}
+                      minLength={6}
                       value={generatedPassword}
                       onChange={(e) => setGeneratedPassword(e.target.value)}
-                      placeholder="Strong password (8+ chars)"
+                      placeholder="Password (6+ chars; strong recommended)"
                       className="w-full border border-[#173D32]/20 py-2 pl-3 pr-8 font-mono text-xs text-[#10291F] focus:border-[#A88A36] focus:outline-none"
                     />
                     <button

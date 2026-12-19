@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowDown } from 'lucide-react';
-import { RESORT_MEDIA } from '../../data/homepage';
+import { useCms } from '../../context/CmsContext';
+import { resolveSiteMediaSlot } from '../../data/cmsDefaults';
 
 interface AboutHeroSectionProps {
   onNavigate: (href: string) => void;
@@ -9,8 +10,12 @@ interface AboutHeroSectionProps {
 export const AboutHeroSection: React.FC<AboutHeroSectionProps> = ({
   onNavigate,
 }) => {
+  const { siteMedia, getPageBySlug } = useCms();
   const [parallaxOffset, setParallaxOffset] = useState(0);
   const [isLoaded, setIsLoaded] = useState(false);
+
+  const aboutPage = getPageBySlug('/about');
+  const heroMedia = resolveSiteMediaSlot(siteMedia, 'aboutHero', aboutPage?.heroImage);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => setIsLoaded(true));
@@ -55,8 +60,8 @@ export const AboutHeroSection: React.FC<AboutHeroSectionProps> = ({
       {/* Background Sanctuary Landscape with Subtle Parallax */}
       <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
         <img
-          src={RESORT_MEDIA.natureTrails.src}
-          alt={RESORT_MEDIA.natureTrails.alt}
+          src={heroMedia.src}
+          alt={heroMedia.alt}
           referrerPolicy="no-referrer"
           fetchPriority="high"
           style={{
@@ -156,7 +161,7 @@ export const AboutHeroSection: React.FC<AboutHeroSectionProps> = ({
         </div>
       </div>
 
-      {RESORT_MEDIA.natureTrails.isIllustrativeMood ? (
+      {heroMedia.isIllustrative ? (
         <span className="pointer-events-none absolute bottom-4 right-5 z-10 hidden text-[10px] tracking-[0.06em] text-[#F8F6EF]/48 sm:inline">
           Illustrative sanctuary mood · Awaiting property photography
         </span>

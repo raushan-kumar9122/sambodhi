@@ -11,7 +11,8 @@ import {
   ARCHITECTURE_HIGHLIGHTS,
   CRAFTSMANSHIP_DETAILS,
 } from '../../data/aboutSambodhi';
-import { RESORT_MEDIA } from '../../data/homepage';
+import { useCms } from '../../context/CmsContext';
+import { resolveSiteMediaSlot } from '../../data/cmsDefaults';
 import { Reveal } from '../home/Reveal';
 
 interface AboutSambodhiSectionProps {
@@ -21,6 +22,12 @@ interface AboutSambodhiSectionProps {
 export const AboutSambodhiSection: React.FC<AboutSambodhiSectionProps> = ({
   onNavigate,
 }) => {
+  const { siteMedia } = useCms();
+  const archHeroMedia = resolveSiteMediaSlot(siteMedia, 'aboutArchitectureHero');
+  const archSplitMedia = resolveSiteMediaSlot(siteMedia, 'aboutArchitectureSplit');
+  const landscapeMainMedia = resolveSiteMediaSlot(siteMedia, 'aboutLandscapeMain');
+  const landscapePoolMedia = resolveSiteMediaSlot(siteMedia, 'aboutLandscapePool');
+
   const heroContainerRef = useRef<HTMLDivElement>(null);
   const [parallaxY, setParallaxY] = useState(0);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
@@ -142,8 +149,8 @@ export const AboutSambodhiSection: React.FC<AboutSambodhiSectionProps> = ({
           className="relative h-[58vh] min-h-[420px] md:h-[68vh] lg:h-[76vh] max-h-[780px] w-full overflow-hidden"
         >
           <img
-            src={RESORT_MEDIA.heroSanctuary.src}
-            alt={RESORT_MEDIA.heroSanctuary.alt}
+            src={archHeroMedia.src}
+            alt={archHeroMedia.alt}
             referrerPolicy="no-referrer"
             loading="lazy"
             style={{
@@ -165,7 +172,7 @@ export const AboutSambodhiSection: React.FC<AboutSambodhiSectionProps> = ({
                 Shaped by Local Landscape and Calm Proportions
               </p>
             </div>
-            {RESORT_MEDIA.heroSanctuary.isIllustrativeMood ? (
+            {archHeroMedia.isIllustrative ? (
               <p className="text-[10.5px] tracking-[0.06em] text-[#F8F6EF]/65">
                 Illustrative architectural mood · Ready for verified property photography
               </p>
@@ -185,8 +192,8 @@ export const AboutSambodhiSection: React.FC<AboutSambodhiSectionProps> = ({
             <Reveal className="lg:col-span-6">
               <div className="group relative h-full min-h-[380px] overflow-hidden border border-[#173D32]/12 bg-[#F8F6EF] lg:min-h-[580px]">
                 <img
-                  src={RESORT_MEDIA.cottageVeranda.src}
-                  alt={RESORT_MEDIA.cottageVeranda.alt}
+                  src={archSplitMedia.src}
+                  alt={archSplitMedia.alt}
                   referrerPolicy="no-referrer"
                   loading="lazy"
                   className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]"
@@ -270,8 +277,8 @@ export const AboutSambodhiSection: React.FC<AboutSambodhiSectionProps> = ({
               <figure className="group h-full">
                 <div className="aspect-[16/10] w-full overflow-hidden border border-[#173D32]/12 bg-[#10291F] lg:h-[520px] lg:aspect-auto">
                   <img
-                    src={RESORT_MEDIA.natureTrails.src}
-                    alt={RESORT_MEDIA.natureTrails.alt}
+                    src={landscapeMainMedia.src}
+                    alt={landscapeMainMedia.alt}
                     referrerPolicy="no-referrer"
                     loading="lazy"
                     className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
@@ -293,8 +300,8 @@ export const AboutSambodhiSection: React.FC<AboutSambodhiSectionProps> = ({
               <figure className="group">
                 <div className="aspect-[4/3] w-full overflow-hidden border border-[#173D32]/12 bg-[#10291F]">
                   <img
-                    src={RESORT_MEDIA.splashPool.src}
-                    alt={RESORT_MEDIA.splashPool.alt}
+                    src={landscapePoolMedia.src}
+                    alt={landscapePoolMedia.alt}
                     referrerPolicy="no-referrer"
                     loading="lazy"
                     className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]"

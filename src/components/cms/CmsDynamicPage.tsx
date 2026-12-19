@@ -107,6 +107,7 @@ export const CmsSectionRenderer: React.FC<{
             <img
               src={section.imageUrl}
               alt={section.imageAlt || section.heading}
+              referrerPolicy="no-referrer"
               className="absolute inset-0 h-full w-full object-cover opacity-38"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[#10291F]/90 via-[#10291F]/55 to-[#10291F]/40" />
@@ -211,6 +212,7 @@ export const CmsSectionRenderer: React.FC<{
                 <img
                   src={section.imageUrl}
                   alt={section.imageAlt || section.heading}
+                  referrerPolicy="no-referrer"
                   className="h-[380px] w-full object-cover"
                 />
               </div>
@@ -248,6 +250,7 @@ export const CmsSectionRenderer: React.FC<{
                       <img
                         src={room.featuredImage}
                         alt={room.name}
+                        referrerPolicy="no-referrer"
                         className="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.03]"
                       />
                     </div>
@@ -305,6 +308,7 @@ export const CmsSectionRenderer: React.FC<{
                       <img
                         src={exp.featuredImage}
                         alt={exp.name}
+                        referrerPolicy="no-referrer"
                         className="h-full min-h-[220px] w-full object-cover"
                       />
                     </div>
@@ -344,6 +348,7 @@ export const CmsSectionRenderer: React.FC<{
                     <img
                       src={venue.featuredImage}
                       alt={venue.name}
+                      referrerPolicy="no-referrer"
                       className="h-52 w-full object-cover"
                     />
                   ) : null}
@@ -393,6 +398,7 @@ export const CmsSectionRenderer: React.FC<{
                       <img
                         src={safeHref(item.url)}
                         alt={item.altText || item.title}
+                        referrerPolicy="no-referrer"
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                       />
                     )}
@@ -547,6 +553,7 @@ export const CmsDynamicPage: React.FC<CmsDynamicPageProps> = ({ page, onNavigate
             <img
               src={page.heroImage}
               alt={page.title}
+              referrerPolicy="no-referrer"
               className="absolute inset-0 h-full w-full object-cover opacity-35"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[#10291F]/90 via-[#10291F]/60 to-[#10291F]/40" />
@@ -576,7 +583,7 @@ export const CmsDynamicPage: React.FC<CmsDynamicPageProps> = ({ page, onNavigate
                 {offers.map((offer) => (
                   <article key={offer.id} className="flex flex-col border border-[#173D32]/14 bg-[#FFFFFF]">
                     {offer.featuredImage && isSafePublicUrl(offer.featuredImage) ? (
-                      <img src={offer.featuredImage} alt={offer.title} className="h-52 w-full object-cover" />
+                      <img src={offer.featuredImage} alt={offer.title} referrerPolicy="no-referrer" className="h-52 w-full object-cover" />
                     ) : null}
                     <div className="flex flex-1 flex-col p-6">
                       {offer.badge ? (
@@ -632,7 +639,7 @@ export const CmsDynamicPage: React.FC<CmsDynamicPageProps> = ({ page, onNavigate
               {celebrations.map((venue) => (
                 <article key={venue.id} id={venue.slug} className="border border-[#173D32]/14 bg-[#FFFFFF]">
                   {venue.featuredImage && isSafePublicUrl(venue.featuredImage) ? (
-                    <img src={venue.featuredImage} alt={venue.name} className="h-52 w-full object-cover" />
+                    <img src={venue.featuredImage} alt={venue.name} referrerPolicy="no-referrer" className="h-52 w-full object-cover" />
                   ) : null}
                   <div className="p-6">
                     <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[#A88A36]">

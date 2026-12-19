@@ -11,6 +11,7 @@ import {
   GlobalSiteSettings,
   NavigationSettings,
   OfferRecord,
+  SiteMediaSettings,
   TestimonialRecord,
   ThemeDesignSettings,
 } from '../types/cms';
@@ -19,6 +20,7 @@ import {
   DEFAULT_GLOBAL_SETTINGS,
   DEFAULT_NAVIGATION_SETTINGS,
   DEFAULT_SEO_SETTINGS,
+  DEFAULT_SITE_MEDIA,
   DEFAULT_THEME_SETTINGS,
 } from '../data/cmsDefaults';
 import { fetchCollectionPublic, fetchPublishedSettings } from '../services/cmsService';
@@ -30,6 +32,7 @@ interface CmsContextValue {
   footer: FooterSettings;
   global: GlobalSiteSettings;
   seo: GlobalSeoSettings;
+  siteMedia: SiteMediaSettings;
   pages: CmsPageRecord[];
   accommodations: AccommodationRecord[];
   diningItems: DiningRecord[];
@@ -116,6 +119,7 @@ export const CmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [footer, setFooter] = useState<FooterSettings>(DEFAULT_FOOTER_SETTINGS);
   const [global, setGlobal] = useState<GlobalSiteSettings>(DEFAULT_GLOBAL_SETTINGS);
   const [seo, setSeo] = useState<GlobalSeoSettings>(DEFAULT_SEO_SETTINGS);
+  const [siteMedia, setSiteMedia] = useState<SiteMediaSettings>(DEFAULT_SITE_MEDIA);
   const [pages, setPages] = useState<CmsPageRecord[]>([]);
   const [accommodations, setAccommodations] = useState<AccommodationRecord[]>([]);
   const [diningItems, setDiningItems] = useState<DiningRecord[]>([]);
@@ -171,6 +175,9 @@ export const CmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       if (publishedSettings.seo) {
         setSeo({ ...DEFAULT_SEO_SETTINGS, ...publishedSettings.seo });
+      }
+      if (publishedSettings.site_media) {
+        setSiteMedia({ ...DEFAULT_SITE_MEDIA, ...publishedSettings.site_media });
       }
 
       setPages(pubPages);
@@ -242,6 +249,7 @@ export const CmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       footer,
       global,
       seo,
+      siteMedia,
       pages,
       accommodations,
       diningItems,
@@ -260,6 +268,7 @@ export const CmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       footer,
       global,
       seo,
+      siteMedia,
       pages,
       accommodations,
       diningItems,

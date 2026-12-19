@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   ChevronLeft,
@@ -6,25 +6,65 @@ import {
   Expand,
   X,
 } from 'lucide-react';
+import { useCms } from '../../context/CmsContext';
+import { isDefaultMoodAsset } from '../../data/cmsDefaults';
 import {
   GALLERY_CATEGORIES,
   GALLERY_ITEMS,
-  GalleryCategory,
 } from '../../data/homepage';
+import { isSafePublicUrl } from '../../lib/firebase';
 import { Reveal } from './Reveal';
 
 interface GallerySectionProps {
   onNavigate: (href: string) => void;
 }
 
+const ASPECT_CYCLE = [
+  'aspect-[4/3]',
+  'aspect-[3/4]',
+  'aspect-[4/3]',
+  'aspect-[4/5]',
+  'aspect-[4/3]',
+  'aspect-[16/10]',
+];
+
 export const GallerySection: React.FC<GallerySectionProps> = ({ onNavigate }) => {
-  const [selectedCategory, setSelectedCategory] = useState<GalleryCategory>('All');
+  const { gallery } = useCms();
+  const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+
+  const imageGalleryItems = useMemo(() => {
+    const publishedImages = gallery.filter(
+      (item) => item.mediaType !== 'video' && item.url && isSafePublicUrl(item.url),
+    );
+    if (publishedImages.length > 0) {
+      return publishedImages.map((item, idx) => ({
+        id: item.id,
+        title: item.title,
+        category: item.category || 'Resort Overview',
+        aspectClass: ASPECT_CYCLE[idx % ASPECT_CYCLE.length],
+        media: {
+          src: item.url,
+          alt: item.altText || item.title,
+          isIllustrativeMood: isDefaultMoodAsset(item.url),
+        },
+      }));
+    }
+    return GALLERY_ITEMS;
+  }, [gallery]);
+
+  const categories = useMemo(() => {
+    if (gallery.some((g) => g.mediaType !== 'video' && g.url)) {
+      const unique = Array.from(new Set(imageGalleryItems.map((i) => i.category)));
+      return ['All', ...unique];
+    }
+    return GALLERY_CATEGORIES as string[];
+  }, [gallery, imageGalleryItems]);
 
   const visibleItems =
     selectedCategory === 'All'
-      ? GALLERY_ITEMS
-      : GALLERY_ITEMS.filter((item) => item.category === selectedCategory);
+      ? imageGalleryItems
+      : imageGalleryItems.filter((item) => item.category === selectedCategory);
 
   const activeLightboxItem =
     lightboxIndex !== null ? visibleItems[lightboxIndex] ?? null : null;
@@ -84,7 +124,7 @@ export const GallerySection: React.FC<GallerySectionProps> = ({ onNavigate }) =>
             aria-label="Filter gallery by category"
             className="flex flex-wrap items-center gap-1.5"
           >
-            {GALLERY_CATEGORIES.map((category) => {
+            {categories.map((category) => {
               const isSelected = selectedCategory === category;
               return (
                 <button

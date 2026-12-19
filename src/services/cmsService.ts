@@ -46,6 +46,7 @@ import {
   MediaAssetRecord,
   NavigationSettings,
   OfferRecord,
+  SiteMediaSettings,
   TestimonialRecord,
   ThemeDesignSettings,
 } from '../types/cms';
@@ -55,6 +56,7 @@ import {
   DEFAULT_GLOBAL_SETTINGS,
   DEFAULT_NAVIGATION_SETTINGS,
   DEFAULT_SEO_SETTINGS,
+  DEFAULT_SITE_MEDIA,
   DEFAULT_THEME_SETTINGS,
   INITIAL_ACCOMMODATIONS_SEED,
   INITIAL_CELEBRATIONS_SEED,
@@ -73,7 +75,9 @@ export type SettingDocId =
   | 'global'
   | 'global_draft'
   | 'seo'
-  | 'seo_draft';
+  | 'seo_draft'
+  | 'site_media'
+  | 'site_media_draft';
 
 export async function logAdminActivity(params: {
   actorRole: string;
@@ -111,13 +115,14 @@ export async function fetchPublishedSettings(): Promise<{
   footer?: FooterSettings;
   global?: GlobalSiteSettings;
   seo?: GlobalSeoSettings;
+  site_media?: SiteMediaSettings;
 }> {
   const path = 'cmsSettings';
   try {
     const q = query(
       collection(db, path),
       where('visibility', '==', 'published'),
-      limit(12),
+      limit(25),
     );
     const snap = await getDocs(q);
     const result: Record<string, unknown> = {};
@@ -133,10 +138,23 @@ export async function fetchPublishedSettings(): Promise<{
       footer?: FooterSettings;
       global?: GlobalSiteSettings;
       seo?: GlobalSeoSettings;
+      site_media?: SiteMediaSettings;
     };
   } catch (error) {
     console.warn('Using verified default CMS settings:', error);
     return {};
+  }
+}
+
+export async function fetchSettingDocAdmin<T>(docId: SettingDocId): Promise<T | null> {
+  const path = `cmsSettings/${docId}`;
+  try {
+    const snap = await getDoc(doc(db, 'cmsSettings', docId));
+    if (!snap.exists()) return null;
+    const data = snap.data();
+    return (data?.payload ?? null) as T | null;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
   }
 }
 
@@ -465,12 +483,33 @@ export async function updateBookingEnquiryStatus(
 // =========================================================================
 const ALLOWED_UPLOAD_MIME_TYPES = new Set([
   'image/jpeg',
+  'image/jpg',
+  'image/pjpeg',
   'image/png',
   'image/webp',
   'image/gif',
+  'image/avif',
+  'image/svg+xml',
   'video/mp4',
   'video/webm',
 ]);
+
+function resolveUploadMimeType(file: File): string {
+  const raw = (file.type || '').toLowerCase().trim();
+  if (raw === 'image/jpg' || raw === 'image/pjpeg') return 'image/jpeg';
+  if (ALLOWED_UPLOAD_MIME_TYPES.has(raw)) return raw;
+
+  const lowerName = file.name.toLowerCase();
+  if (lowerName.endsWith('.jpg') || lowerName.endsWith('.jpeg')) return 'image/jpeg';
+  if (lowerName.endsWith('.png')) return 'image/png';
+  if (lowerName.endsWith('.webp')) return 'image/webp';
+  if (lowerName.endsWith('.gif')) return 'image/gif';
+  if (lowerName.endsWith('.avif')) return 'image/avif';
+  if (lowerName.endsWith('.svg')) return 'image/svg+xml';
+  if (lowerName.endsWith('.mp4')) return 'video/mp4';
+  if (lowerName.endsWith('.webm')) return 'video/webm';
+  return raw;
+}
 
 export async function uploadMediaFileToLibrary(params: {
   file: File;
@@ -481,10 +520,13 @@ export async function uploadMediaFileToLibrary(params: {
   actorRole: string;
 }): Promise<MediaAssetRecord> {
   const uid = auth.currentUser?.uid;
-  if (!uid) throw new Error('Authentication required.');
+  if (!uid) throw new Error('Authentication required. Please sign in again.');
 
-  if (!ALLOWED_UPLOAD_MIME_TYPES.has(params.file.type)) {
-    throw new Error('Unsupported file format. Please upload JPG, PNG, WebP, GIF, MP4, or WebM files.');
+  const resolvedMime = resolveUploadMimeType(params.file);
+  if (!ALLOWED_UPLOAD_MIME_TYPES.has(resolvedMime)) {
+    throw new Error(
+      'Unsupported file format. Please upload JPG, PNG, WebP, GIF, AVIF, SVG, MP4, or WebM files.',
+    );
   }
   const maxBytes = 25 * 1024 * 1024;
   if (params.file.size > maxBytes) {
@@ -493,22 +535,41 @@ export async function uploadMediaFileToLibrary(params: {
 
   const assetId = generateSafeDocId('media');
   const cleanName = params.file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120);
-  const storagePath = `sambodhi_media/${params.folder.replace(/[^a-zA-Z0-9_-]/g, '_')}/${assetId}_${cleanName}`;
+  const safeFolder = (params.folder || 'General').replace(/[^a-zA-Z0-9_-]/g, '_');
+  const storagePath = `sambodhi_media/${safeFolder}/${assetId}_${cleanName}`;
   const storageRef = ref(storage, storagePath);
 
-  await uploadBytes(storageRef, params.file, { contentType: params.file.type });
-  const downloadUrl = await getDownloadURL(storageRef);
+  let downloadUrl = '';
+  try {
+    await uploadBytes(storageRef, params.file, { contentType: resolvedMime });
+    downloadUrl = await getDownloadURL(storageRef);
+  } catch (storageErr) {
+    const code =
+      typeof storageErr === 'object' && storageErr !== null && 'code' in storageErr
+        ? String((storageErr as { code?: unknown }).code)
+        : '';
+    if (code.includes('unauthorized') || code.includes('permission')) {
+      throw new Error(
+        'Firebase Storage upload permission denied. Check Firebase Storage Rules for "sambodhi_media/" or paste an https:// image link.',
+      );
+    }
+    throw new Error(
+      storageErr instanceof Error
+        ? `Photo upload failed (${storageErr.message}). Please try again or paste an https:// image link.`
+        : 'Photo upload failed. Please try again.',
+    );
+  }
 
   const path = `mediaAssets/${assetId}`;
   const docData = {
     name: cleanName,
-    folder: params.folder.slice(0, 80),
-    category: params.category.slice(0, 80),
-    mimeType: params.file.type.slice(0, 80),
+    folder: params.folder.slice(0, 80) || 'General',
+    category: params.category.slice(0, 80) || 'General',
+    mimeType: resolvedMime.slice(0, 80),
     sizeBytes: params.file.size,
     url: downloadUrl,
     storagePath,
-    altText: params.altText.slice(0, 240),
+    altText: (params.altText || cleanName).slice(0, 240),
     caption: params.caption.slice(0, 500),
     visibility: 'public' as const,
     createdAt: serverTimestamp(),
@@ -523,7 +584,7 @@ export async function uploadMediaFileToLibrary(params: {
       action: 'UPLOAD_MEDIA',
       module: 'mediaAssets',
       targetId: assetId,
-      summary: `Uploaded media "${cleanName}" to folder "${params.folder}".`,
+      summary: `Uploaded media "${cleanName}" to folder "${docData.folder}".`,
     });
     return {
       id: assetId,
@@ -814,6 +875,7 @@ export async function initializeDefaultCmsDatabase(actorRole: string): Promise<v
       { id: 'footer', key: 'footer', payload: DEFAULT_FOOTER_SETTINGS },
       { id: 'global', key: 'global', payload: DEFAULT_GLOBAL_SETTINGS },
       { id: 'seo', key: 'seo', payload: DEFAULT_SEO_SETTINGS },
+      { id: 'site_media', key: 'site_media', payload: DEFAULT_SITE_MEDIA },
     ];
 
     for (const s of settingPairs) {

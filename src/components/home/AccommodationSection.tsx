@@ -1,6 +1,8 @@
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
-import { ACCOMMODATION_CATEGORIES } from '../../data/homepage';
+import { useCms } from '../../context/CmsContext';
+import { ACCOMMODATION_CATEGORIES, RESORT_CONTACT } from '../../data/homepage';
+import { isSafePublicUrl } from '../../lib/firebase';
 import { Reveal } from './Reveal';
 
 interface AccommodationSectionProps {
@@ -10,6 +12,38 @@ interface AccommodationSectionProps {
 export const AccommodationSection: React.FC<AccommodationSectionProps> = ({
   onNavigate,
 }) => {
+  const { accommodations, global } = useCms();
+
+  const displayRooms =
+    accommodations.length > 0
+      ? accommodations.slice(0, 5).map((room, idx) => {
+          const fallback =
+            ACCOMMODATION_CATEGORIES.find(
+              (c) => c.id === room.slug || c.name.toLowerCase() === room.name.toLowerCase(),
+            ) ?? ACCOMMODATION_CATEGORIES[idx % ACCOMMODATION_CATEGORIES.length];
+          const src =
+            room.featuredImage && isSafePublicUrl(room.featuredImage)
+              ? room.featuredImage
+              : fallback.media.src;
+          return {
+            id: room.id,
+            name: room.name,
+            eyebrow: room.category || fallback.eyebrow,
+            description: room.tagline || room.description || fallback.description,
+            verifiedHighlights:
+              room.highlights && room.highlights.length > 0
+                ? room.highlights.slice(0, 3)
+                : fallback.verifiedHighlights,
+            detailsHref: `/accommodation#${room.slug || fallback.id}`,
+            bookHref: `/book-your-stay?room=${encodeURIComponent(room.name)}`,
+            media: {
+              src,
+              alt: `${room.name} — Sambodhi Retreat`,
+            },
+          };
+        })
+      : ACCOMMODATION_CATEGORIES;
+
   return (
     <section
       id="accommodation-showcase"
@@ -55,7 +89,7 @@ export const AccommodationSection: React.FC<AccommodationSectionProps> = ({
 
         {/* Three-Column Desktop / Two-Column Tablet / One-Column Mobile Grid */}
         <div className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3 lg:gap-10">
-          {ACCOMMODATION_CATEGORIES.map((room, index) => (
+          {displayRooms.map((room, index) => (
             <Reveal key={room.id} delayMs={index * 60}>
               <article className="group flex h-full flex-col border border-[#173D32]/12 bg-[#FFFFFF] transition-colors duration-300 hover:border-[#A88A36]/60">
                 {/* 4:3 Image Frame with Subtle Hover Zoom */}
@@ -173,10 +207,10 @@ export const AccommodationSection: React.FC<AccommodationSectionProps> = ({
                   />
                 </a>
                 <a
-                  href="tel:+917280023024"
+                  href={global.phoneHref || RESORT_CONTACT.phoneHref}
                   className="inline-flex min-h-[44px] w-full items-center justify-center border border-[#173D32]/20 px-5 py-2.5 text-[11px] font-medium uppercase tracking-[0.14em] text-[#173D32] tabular-nums transition-colors duration-200 hover:border-[#A88A36] hover:text-[#A88A36]"
                 >
-                  CALL +91 72800 23024
+                  CALL {global.phoneDisplay || RESORT_CONTACT.phoneDisplay}
                 </a>
               </div>
             </div>

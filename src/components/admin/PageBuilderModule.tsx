@@ -19,6 +19,7 @@ import { SECTION_TEMPLATE_CATALOG } from '../../data/cmsDefaults';
 import { fetchCollectionAdmin, saveCmsPage } from '../../services/cmsService';
 import { CmsPageRecord, PageSectionBlock, SectionType } from '../../types/cms';
 import { CmsSectionRenderer } from '../cms/CmsDynamicPage';
+import { MediaUrlInput } from './MediaUrlInput';
 
 interface PageBuilderModuleProps {
   initialPageId?: string | null;
@@ -543,20 +544,20 @@ export const PageBuilderModule: React.FC<PageBuilderModuleProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="font-semibold uppercase tracking-[0.12em] text-[#173D32]">
-                      Image URL (https:// or /)
-                    </label>
-                    <input
-                      type="text"
-                      value={activeSection.imageUrl}
-                      onChange={(e) =>
-                        updateSection(activeSection.id, { imageUrl: e.target.value })
-                      }
-                      className="mt-1 w-full border border-[#173D32]/20 px-3 py-2 font-mono"
-                    />
-                  </div>
+                <div className="space-y-3">
+                  <MediaUrlInput
+                    label="Section Image URL"
+                    folder="General"
+                    value={activeSection.imageUrl}
+                    onChange={(nextUrl, suggestedAlt) =>
+                      updateSection(activeSection.id, {
+                        imageUrl: nextUrl,
+                        ...(suggestedAlt && !activeSection.imageAlt
+                          ? { imageAlt: suggestedAlt }
+                          : {}),
+                      })
+                    }
+                  />
                   <div>
                     <label className="font-semibold uppercase tracking-[0.12em] text-[#173D32]">
                       Image Alt Text

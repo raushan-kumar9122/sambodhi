@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { AdminModuleId } from '../../types/cms';
 import { AdminLogin } from './AdminLogin';
+import { ResetPasswordPage } from './ResetPasswordPage';
 import { AdminLayout } from './AdminLayout';
 import { DashboardModule } from './DashboardModule';
 import { PagesManagerModule } from './PagesManagerModule';
@@ -11,6 +12,7 @@ import { MediaLibraryModule } from './MediaLibraryModule';
 import { ContentEditorModule } from './ContentEditorModule';
 import { BookingsManagerModule } from './BookingsManagerModule';
 import { HospitalityManagersModule } from './HospitalityManagersModule';
+import { AccountSecurityModule } from './AccountSecurityModule';
 import {
   ActivityLogsBackupModule,
   NavigationFooterModule,
@@ -29,15 +31,21 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ pathname, onNavigate }
   const [activeModule, setActiveModule] = useState<AdminModuleId>('dashboard');
   const [builderTargetPageId, setBuilderTargetPageId] = useState<string | null>(null);
 
+  const isResetRoute = pathname === '/admin/reset-password';
+
   // Sync canonical /admin/login and /admin/dashboard URLs cleanly
   useEffect(() => {
-    if (!authReady) return;
+    if (!authReady || isResetRoute) return;
     if (!isAuthorizedStaff && pathname !== '/admin/login') {
       onNavigate('/admin/login');
     } else if (isAuthorizedStaff && (pathname === '/admin/login' || pathname === '/admin')) {
       onNavigate('/admin/dashboard');
     }
-  }, [authReady, isAuthorizedStaff, pathname, onNavigate]);
+  }, [authReady, isAuthorizedStaff, isResetRoute, pathname, onNavigate]);
+
+  if (isResetRoute) {
+    return <ResetPasswordPage onNavigate={onNavigate} />;
+  }
 
   if (!authReady) {
     return (
@@ -98,6 +106,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ pathname, onNavigate }
         <UserManagementModule />
       ) : activeModule === 'settings' ? (
         <WebsiteSettingsModule />
+      ) : activeModule === 'account-security' ? (
+        <AccountSecurityModule />
       ) : (
         <ActivityLogsBackupModule />
       )}

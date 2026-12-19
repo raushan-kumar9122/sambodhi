@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight, Quote, Star } from 'lucide-react';
+import { useCms } from '../../context/CmsContext';
 import { VERIFIED_TESTIMONIALS } from '../../data/homepage';
 import { Reveal } from './Reveal';
 
@@ -10,24 +11,39 @@ interface TestimonialsSectionProps {
 export const TestimonialsSection: React.FC<TestimonialsSectionProps> = ({
   onNavigate,
 }) => {
+  const { testimonials } = useCms();
   const [activeIndex, setActiveIndex] = useState(0);
-  const hasVerifiedReviews = VERIFIED_TESTIMONIALS.length > 0;
+
+  const displayReviews =
+    testimonials.length > 0
+      ? testimonials.map((t) => ({
+          id: t.id,
+          guestName: t.guestName,
+          stayContext: [t.guestOrigin, t.stayContext].filter(Boolean).join(' · ') || 'Verified Guest Stay',
+          review: t.quote,
+          verifiedRating: t.rating,
+          guestPhoto: undefined,
+        }))
+      : VERIFIED_TESTIMONIALS;
+
+  const hasVerifiedReviews = displayReviews.length > 0;
+  const safeIndex = hasVerifiedReviews ? activeIndex % displayReviews.length : 0;
 
   const handlePrev = () => {
     if (!hasVerifiedReviews) return;
     setActiveIndex((prev) =>
-      prev === 0 ? VERIFIED_TESTIMONIALS.length - 1 : prev - 1,
+      prev === 0 ? displayReviews.length - 1 : prev - 1,
     );
   };
 
   const handleNext = () => {
     if (!hasVerifiedReviews) return;
     setActiveIndex((prev) =>
-      prev === VERIFIED_TESTIMONIALS.length - 1 ? 0 : prev + 1,
+      prev === displayReviews.length - 1 ? 0 : prev + 1,
     );
   };
 
-  const activeReview = hasVerifiedReviews ? VERIFIED_TESTIMONIALS[activeIndex] : null;
+  const activeReview = hasVerifiedReviews ? displayReviews[safeIndex] : null;
 
   return (
     <section
@@ -94,7 +110,7 @@ export const TestimonialsSection: React.FC<TestimonialsSectionProps> = ({
                 </p>
               </div>
 
-              {VERIFIED_TESTIMONIALS.length > 1 ? (
+              {displayReviews.length > 1 ? (
                 <div className="mt-9 flex items-center justify-center gap-4">
                   <button
                     type="button"
@@ -105,8 +121,8 @@ export const TestimonialsSection: React.FC<TestimonialsSectionProps> = ({
                     <ChevronLeft className="h-4 w-4" strokeWidth={1.6} />
                   </button>
                   <span className="tabular-nums text-[11px] tracking-[0.18em] text-[#173D32]/65">
-                    {String(activeIndex + 1).padStart(2, '0')} /{' '}
-                    {String(VERIFIED_TESTIMONIALS.length).padStart(2, '0')}
+                    {String(safeIndex + 1).padStart(2, '0')} /{' '}
+                    {String(displayReviews.length).padStart(2, '0')}
                   </span>
                   <button
                     type="button"

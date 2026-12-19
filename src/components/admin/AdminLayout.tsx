@@ -19,6 +19,7 @@ import {
   ScrollText,
   Settings,
   Shield,
+  ShieldCheck,
   Sparkles,
   Tag,
   UtensilsCrossed,
@@ -56,6 +57,7 @@ const SIDEBAR_ITEMS: SidebarItem[] = [
   { id: 'navigation', label: 'Navigation & Footer', icon: Navigation, permission: 'navigation', group: 'Operations' },
   { id: 'users', label: 'User Management', icon: Shield, superAdminOnly: true, group: 'Operations' },
   { id: 'settings', label: 'Website Settings', icon: Settings, permission: 'settings', group: 'Operations' },
+  { id: 'account-security', label: 'Account Security', icon: ShieldCheck, group: 'Operations' },
   { id: 'logs', label: 'Activity Logs & Backup', icon: ScrollText, permission: 'logs', group: 'Operations' },
 ];
 
